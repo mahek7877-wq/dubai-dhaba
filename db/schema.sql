@@ -95,3 +95,15 @@ REVOKE ALL ON FUNCTION public.dd_get_state() FROM public;
 REVOKE ALL ON FUNCTION public.dd_save_state(jsonb, bigint) FROM public;
 GRANT EXECUTE ON FUNCTION public.dd_get_state() TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.dd_save_state(jsonb, bigint) TO anon, authenticated;
+
+-- ---------- Dish photos (Supabase Storage) ----------
+-- Public bucket: anyone can view photos; uploads are limited to images (max 3 MB) inside "dishes/".
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES ('menu-images', 'menu-images', true, 3145728, ARRAY['image/jpeg','image/png','image/webp'])
+ON CONFLICT (id) DO UPDATE SET public = true, file_size_limit = 3145728,
+  allowed_mime_types = ARRAY['image/jpeg','image/png','image/webp'];
+
+DROP POLICY IF EXISTS "dd menu images upload" ON storage.objects;
+CREATE POLICY "dd menu images upload" ON storage.objects
+  FOR INSERT TO anon, authenticated
+  WITH CHECK (bucket_id = 'menu-images' AND (storage.foldername(name))[1] = 'dishes');

@@ -27,6 +27,8 @@ export interface MenuItem {
   inStock: boolean;
   variants?: MenuVariant[];
   spiceCustomizable?: boolean;
+  /** Public image URL (Supabase Storage / any https URL) or a small data: URL in local demo mode */
+  image?: string;
 }
 
 export type SpiceLevel = "Mild" | "Medium" | "Spicy" | "Extra Spicy";

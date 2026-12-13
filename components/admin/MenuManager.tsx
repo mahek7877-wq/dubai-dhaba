@@ -1,11 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import { Image as ImageIcon, Link as LinkIcon, Loader2, Pencil, Plus, Search, Trash2, Upload, X } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/Toast";
 import { TagChip, VegMark } from "@/components/customer/MenuBits";
 import { deleteMenuItem, toggleStock, upsertMenuItem } from "@/lib/actions";
+import { cloudImagesEnabled, isValidImageUrl, uploadDishImage } from "@/lib/images";
 import { CATEGORIES } from "@/lib/menu-data";
 import type { AppState, CategoryId, DishTag, MenuItem, MenuVariant } from "@/lib/types";
 import { cn, formatINR, uid } from "@/lib/utils";
@@ -87,6 +88,21 @@ export function MenuManager({ state }: { state: AppState }) {
             <ul className="divide-y divide-charcoal-100">
               {items.map((m) => (
                 <li key={m.id} className={cn("flex flex-wrap items-center gap-3 px-4 py-3", !m.inStock && "bg-charcoal-50")}>
+                  <button
+                    className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-charcoal-100 ring-1 ring-charcoal-200"
+                    title={m.image ? "Change photo" : "Add photo"}
+                    onClick={() => {
+                      setIsNew(false);
+                      setEditing({ ...m, tags: [...m.tags], variants: m.variants?.map((v) => ({ ...v })) });
+                    }}
+                  >
+                    {m.image ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={m.image} alt="" loading="lazy" className="h-full w-full object-cover" />
+                    ) : (
+                      <ImageIcon className="mx-auto h-5 w-5 text-charcoal-400" />
+                    )}
+                  </button>
                   <VegMark veg={m.isVeg} />
                   <div className="min-w-[180px] flex-1">
                     <p className={cn("font-semibold", !m.inStock && "text-charcoal-400 line-through")}>{m.name}</p>
@@ -135,6 +151,94 @@ export function MenuManager({ state }: { state: AppState }) {
       {list.length === 0 && <p className="py-10 text-center text-charcoal-400">No dishes match the filters.</p>}
 
       {editing && <EditDish item={editing} isNew={isNew} existingIds={state.menu.map((m) => m.id)} onClose={() => setEditing(null)} />}
+    </div>
+  );
+}
+
+function DishImageField({ value, dishId, onChange }: { value?: string; dishId: string; onChange: (v: string | undefined) => void }) {
+  const toast = useToast();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [showUrl, setShowUrl] = useState(false);
+  const [url, setUrl] = useState("");
+
+  const pick = async (file?: File | null) => {
+    if (!file) return;
+    setBusy(true);
+    try {
+      const out = await uploadDishImage(file, dishId);
+      onChange(out);
+      toast("success", "Photo uploaded", cloudImagesEnabled ? "Click Save dish to publish it." : "Saved in this browser (demo mode).");
+    } catch (e) {
+      toast("error", "Photo upload failed", e instanceof Error ? e.message : undefined);
+    } finally {
+      setBusy(false);
+      if (inputRef.current) inputRef.current.value = "";
+    }
+  };
+
+  const applyUrl = () => {
+    if (!isValidImageUrl(url)) return toast("error", "Enter a valid https:// image link");
+    onChange(url.trim());
+    setUrl("");
+    setShowUrl(false);
+  };
+
+  return (
+    <div>
+      <label className="label">Dish photo</label>
+      <div
+        className="flex flex-col gap-3 rounded-2xl bg-charcoal-50 p-3 sm:flex-row sm:items-center"
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => {
+          e.preventDefault();
+          void pick(e.dataTransfer.files?.[0]);
+        }}
+      >
+        <div className="relative h-32 w-full shrink-0 overflow-hidden rounded-xl bg-white ring-1 ring-charcoal-200 sm:w-44">
+          {value ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={value} alt="Dish" className="h-full w-full object-cover" />
+          ) : (
+            <div className="flex h-full flex-col items-center justify-center text-charcoal-400">
+              <ImageIcon className="h-8 w-8" />
+              <span className="mt-1 text-[11px]">No photo</span>
+            </div>
+          )}
+          {busy && (
+            <div className="absolute inset-0 flex items-center justify-center bg-white/80">
+              <Loader2 className="h-6 w-6 animate-spin text-emerald-800" />
+            </div>
+          )}
+        </div>
+        <div className="flex-1 space-y-2">
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="btn-primary" disabled={busy} onClick={() => inputRef.current?.click()}>
+              <Upload className="h-4 w-4" /> {value ? "Change photo" : "Upload photo"}
+            </button>
+            {value && (
+              <button type="button" className="btn-ghost" disabled={busy} onClick={() => onChange(undefined)}>
+                <Trash2 className="h-4 w-4" /> Remove
+              </button>
+            )}
+            <button type="button" className="btn-ghost" onClick={() => setShowUrl((s) => !s)}>
+              <LinkIcon className="h-4 w-4" /> Paste link
+            </button>
+          </div>
+          {showUrl && (
+            <div className="flex gap-2">
+              <input className="input" placeholder="https://…/photo.jpg" value={url} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => e.key === "Enter" && applyUrl()} />
+              <button type="button" className="btn-gold" onClick={applyUrl}>
+                Use
+              </button>
+            </div>
+          )}
+          <p className="text-[11px] text-charcoal-400">
+            Take a photo with the phone camera or choose from the gallery (you can also drag &amp; drop). It is compressed automatically so the menu loads fast.
+          </p>
+        </div>
+        <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={(e) => void pick(e.target.files?.[0])} />
+      </div>
     </div>
   );
 }
@@ -203,6 +307,9 @@ function EditDish({ item, isNew, existingIds, onClose }: { item: MenuItem; isNew
       }
     >
       <div className="grid gap-4 md:grid-cols-2">
+        <div className="md:col-span-2">
+          <DishImageField value={d.image} dishId={d.id || slugify(d.name || "dish")} onChange={(v) => set("image", v)} />
+        </div>
         <div className="md:col-span-2">
           <label className="label">Dish name</label>
           <input className="input" value={d.name} onChange={(e) => set("name", e.target.value)} placeholder="e.g. Chicken Mandi" />

@@ -83,6 +83,10 @@ export function ItemSheet({ item, onClose, onAdd }: Props) {
       }
     >
       <div className="space-y-5">
+        {item.image && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={item.image} alt={item.name} className="-mx-5 -mt-4 aspect-[16/10] w-[calc(100%+2.5rem)] max-w-none object-cover" />
+        )}
         <div>
           <div className="mb-2 flex flex-wrap gap-1.5">
             {item.tags.map((t) => (

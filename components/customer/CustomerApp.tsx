@@ -359,10 +359,21 @@ function MenuCard({ item, inCart, onAdd }: { item: MenuItem; inCart: number; onA
           </span>
         </div>
       </div>
-      <div className="flex w-24 shrink-0 flex-col items-center justify-center gap-1.5">
-        <div className="arabesque flex h-16 w-full items-center justify-center rounded-xl bg-gradient-to-br from-emerald-800 to-emerald-950 font-display text-2xl font-bold text-gold-300">
-          {item.name.charAt(0)}
-        </div>
+      <div className="flex w-28 shrink-0 flex-col items-center justify-center gap-1.5">
+        {item.image ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={item.image}
+            alt={item.name}
+            loading="lazy"
+            decoding="async"
+            className={cn("h-24 w-full rounded-xl object-cover ring-1 ring-black/5", !item.inStock && "grayscale")}
+          />
+        ) : (
+          <div className="arabesque flex h-20 w-full items-center justify-center rounded-xl bg-gradient-to-br from-emerald-800 to-emerald-950 font-display text-2xl font-bold text-gold-300">
+            {item.name.charAt(0)}
+          </div>
+        )}
         {item.inStock ? (
           <button onClick={onAdd} className="btn -mt-4 w-[88%] bg-white px-2 py-1.5 text-xs font-extrabold text-emerald-800 shadow-md ring-1 ring-emerald-700/30">
             {inCart > 0 ? `${inCart} in cart` : <><Plus className="h-3.5 w-3.5" /> ADD</>}
