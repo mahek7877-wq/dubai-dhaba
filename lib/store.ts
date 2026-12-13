@@ -11,8 +11,10 @@ let ready: Promise<AppState> | null = null;
 
 export function getAdapter(): DataAdapter {
   if (!adapter) {
-    adapter =
-      process.env.NEXT_PUBLIC_DATA_ADAPTER === "remote" ? new RemoteApiAdapter("/api/state") : new LocalBroadcastAdapter();
+    const remote =
+      process.env.NEXT_PUBLIC_DATA_ADAPTER === "remote" ||
+      (process.env.NEXT_PUBLIC_DATA_ADAPTER !== "local" && Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY));
+    adapter = remote ? new RemoteApiAdapter() : new LocalBroadcastAdapter();
   }
   return adapter;
 }

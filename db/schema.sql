@@ -61,3 +61,37 @@ SELECT
 FROM v_order_lines
 GROUP BY 1
 ORDER BY 1 DESC;
+
+-- ---------- Supabase access functions (used by the app with the publishable/anon key) ----------
+-- The table has RLS enabled and NO policies, so it can only be read/written through these functions.
+ALTER TABLE public.app_state ENABLE ROW LEVEL SECURITY;
+
+CREATE OR REPLACE FUNCTION public.dd_get_state()
+RETURNS jsonb LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
+  SELECT data FROM public.app_state WHERE id = 1;
+$$;
+
+CREATE OR REPLACE FUNCTION public.dd_save_state(new_state jsonb, expected_updated_at bigint)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE n int;
+BEGIN
+  IF new_state IS NULL OR (new_state->>'updatedAt') IS NULL OR jsonb_typeof(new_state->'menu') <> 'array' THEN
+    RAISE EXCEPTION 'invalid_state';
+  END IF;
+  IF expected_updated_at IS NULL THEN
+    INSERT INTO public.app_state (id, data, updated_at) VALUES (1, new_state, (new_state->>'updatedAt')::bigint)
+    ON CONFLICT (id) DO NOTHING;
+  ELSE
+    UPDATE public.app_state SET data = new_state, updated_at = (new_state->>'updatedAt')::bigint
+     WHERE id = 1 AND updated_at = expected_updated_at;
+  END IF;
+  GET DIAGNOSTICS n = ROW_COUNT;
+  IF n = 1 THEN RETURN jsonb_build_object('ok', true); END IF;
+  RETURN jsonb_build_object('ok', false, 'state', (SELECT data FROM public.app_state WHERE id = 1));
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.dd_get_state() FROM public;
+REVOKE ALL ON FUNCTION public.dd_save_state(jsonb, bigint) FROM public;
+GRANT EXECUTE ON FUNCTION public.dd_get_state() TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.dd_save_state(jsonb, bigint) TO anon, authenticated;

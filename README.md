@@ -81,6 +81,8 @@ The demo bar can be hidden with the ▲ button or **Ctrl+Shift+D**. Set `NEXT_PU
 
 ## 4. Storage modes
 
+> **Live on Vercel with Supabase:** set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (plus `SUPABASE_URL` / `SUPABASE_KEY` for server routes) and run `db/schema.sql` once in the Supabase SQL editor. Multi-device mode switches on automatically, and browsers talk to Supabase directly, so live polling doesn't use up Vercel function invocations.
+
 All data access goes through one interface, `lib/db/adapter.ts` (`DataAdapter`), with two implementations:
 
 | Mode | `.env` | Syncs | Use for |
@@ -90,7 +92,7 @@ All data access goes through one interface, `lib/db/adapter.ts` (`DataAdapter`),
 
 The `remote` mode stores state in PostgreSQL through `/api/state`. Writes use optimistic concurrency: if two devices save at the same moment, the later write is re-applied on top of the newer state, so no order is lost.
 
-**Supabase:** Project Settings → Database → Connection string (URI) → paste into `DATABASE_URL`.
+**Supabase (recommended):** use the `NEXT_PUBLIC_SUPABASE_*` variables above, so no database password is needed. Alternatively, put the Postgres connection string in `DATABASE_URL`.
 **Own Postgres on the VPS:** `DATABASE_URL=postgres://dhaba:password@localhost:5432/dubaidhaba`.
 The table is created automatically. `db/schema.sql` also adds optional reporting views (`v_orders`, `v_order_lines`, `v_sessions`, `v_daily_sales`).
 
