@@ -17,7 +17,7 @@ function slugify(s: string): string {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || uid("item");
 }
 
-export function MenuManager({ state }: { state: AppState }) {
+export function MenuManager({ state, stockOnly = false }: { state: AppState; stockOnly?: boolean }) {
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<CategoryId | "all">("all");
   const [stock, setStock] = useState<"all" | "in" | "out">("all");
@@ -72,9 +72,11 @@ export function MenuManager({ state }: { state: AppState }) {
           <option value="in">In stock</option>
           <option value="out">Out of stock ({outCount})</option>
         </select>
-        <button className="btn-primary" onClick={newItem}>
-          <Plus className="h-4 w-4" /> Add dish
-        </button>
+        {!stockOnly && (
+          <button className="btn-primary" onClick={newItem}>
+            <Plus className="h-4 w-4" /> Add dish
+          </button>
+        )}
       </div>
 
       {CATEGORIES.filter((c) => cat === "all" || c.id === cat).map((c) => {
@@ -91,6 +93,7 @@ export function MenuManager({ state }: { state: AppState }) {
                   <button
                     className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-charcoal-100 ring-1 ring-charcoal-200"
                     title={m.image ? "Change photo" : "Add photo"}
+                    disabled={stockOnly}
                     onClick={() => {
                       setIsNew(false);
                       setEditing({ ...m, tags: [...m.tags], variants: m.variants?.map((v) => ({ ...v })) });
@@ -130,8 +133,9 @@ export function MenuManager({ state }: { state: AppState }) {
                     <span className={cn("relative h-4 w-7 rounded-full transition", m.inStock ? "bg-emerald-600" : "bg-red-400")}>
                       <span className={cn("absolute top-0.5 h-3 w-3 rounded-full bg-white transition-all", m.inStock ? "left-3.5" : "left-0.5")} />
                     </span>
-                    {m.inStock ? "In stock" : "Out of stock"}
+                    {m.inStock ? "In stock" : m.autoDisabled ? "Out (ingredients)" : "Out of stock"}
                   </button>
+                  {!stockOnly && (
                   <button
                     className="rounded-lg p-2 text-charcoal-600 hover:bg-charcoal-100"
                     onClick={() => {
@@ -142,6 +146,7 @@ export function MenuManager({ state }: { state: AppState }) {
                   >
                     <Pencil className="h-4 w-4" />
                   </button>
+                  )}
                 </li>
               ))}
             </ul>

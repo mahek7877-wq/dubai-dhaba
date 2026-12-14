@@ -8,7 +8,8 @@ import { cn, formatTime, lineLabel } from "@/lib/utils";
 import { ProgressTracker, STATUS_STEPS, statusIndex } from "./MenuBits";
 
 export function etaText(o: Order, now: number): string {
-  if (o.status === "served") return "Served";
+  if (o.status === "cancelled") return "Cancelled";
+  if (o.status === "served") return o.channel === "delivery" ? "Delivered" : o.channel === "takeaway" ? "Picked up" : "Served";
   if (o.status === "ready") return "Ready — coming to your table";
   const remaining = Math.ceil((o.createdAt + o.etaMinutes * 60000 - now) / 60000);
   return remaining > 0 ? `~${remaining} min` : "Almost ready…";

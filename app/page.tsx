@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChefHat, LayoutDashboard, QrCode, Smartphone } from "lucide-react";
+import { ChefHat, LayoutDashboard, QrCode, ShoppingBag, Smartphone, Users } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { TABLES } from "@/lib/config";
 
@@ -8,6 +8,8 @@ const CARDS = [
   { href: "/kitchen", title: "Kitchen Display", desc: "Live KDS for the kitchen tablet / TV", icon: ChefHat },
   { href: "/admin", title: "Owner Dashboard", desc: "Tables, payments, menu, stock & sales", icon: LayoutDashboard },
   { href: "/admin?tab=qr", title: "QR Generator", desc: "Print branded table cards", icon: QrCode },
+  { href: "/order", title: "Order Online & Book", desc: "Public page for delivery, takeaway & table booking", icon: ShoppingBag },
+  { href: "/staff", title: "Staff Login", desc: "Manager & waiter app with PIN login", icon: Users },
 ];
 
 export default function Home() {

@@ -116,3 +116,22 @@ export function waLink(phoneDigits: string, text: string): string {
   const phone = phoneDigits.replace(/\D/g, "");
   return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
 }
+
+/** "T4", "Takeaway" or "Delivery" — where an order goes. */
+export function orderPlace(o: { tableId: string; channel?: string }): string {
+  if (o.channel === "takeaway") return "Takeaway";
+  if (o.channel === "delivery") return "Delivery";
+  return o.tableId;
+}
+
+export function isOnlineOrder(o: { channel?: string }): boolean {
+  return o.channel === "takeaway" || o.channel === "delivery";
+}
+
+export function isOpenOrder(o: { status: string }): boolean {
+  return o.status !== "served" && o.status !== "cancelled";
+}
+
+export function phoneLink(phone: string): string {
+  return `tel:+91${phone.replace(/\D/g, "").slice(-10)}`;
+}

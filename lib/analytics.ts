@@ -18,11 +18,21 @@ export interface DailyReport {
   avgPrepMinutes: number | null;
   feedback: { count: number; food: number; ambience: number; service: number; overall: number };
   hourly: { hour: number; orders: number; revenue: number }[];
+  channelSplit: { dineIn: { count: number; amount: number }; takeaway: { count: number; amount: number }; delivery: { count: number; amount: number } };
+  cancelledOrders: number;
+  deliveryFees: number;
 }
 
 export function computeDailyReport(state: AppState, day: string): DailyReport {
   const rate = state.settings.gstRate;
-  const orders = state.orders.filter((o) => isSameDay(o.createdAt, day));
+  const dayOrders = state.orders.filter((o) => isSameDay(o.createdAt, day));
+  const orders = dayOrders.filter((o) => o.status !== "cancelled");
+  const channelSplit: DailyReport["channelSplit"] = {
+    dineIn: { count: 0, amount: 0 },
+    takeaway: { count: 0, amount: 0 },
+    delivery: { count: 0, amount: 0 },
+  };
+  let deliveryFees = 0;
   let net = 0;
   let items = 0;
   const dish = new Map<string, { name: string; qty: number; revenue: number }>();
@@ -35,7 +45,12 @@ export function computeDailyReport(state: AppState, day: string): DailyReport {
     net += sub;
     const h = new Date(o.createdAt).getHours();
     hourly[h].orders += 1;
-    hourly[h].revenue += computeBill(sub, rate).total;
+    const orderTotal = computeBill(sub, rate).total + (o.deliveryFee ?? 0);
+    hourly[h].revenue += orderTotal;
+    deliveryFees += o.deliveryFee ?? 0;
+    const ch = o.channel === "takeaway" ? channelSplit.takeaway : o.channel === "delivery" ? channelSplit.delivery : channelSplit.dineIn;
+    ch.count += 1;
+    ch.amount += orderTotal;
     if (o.readyAt) prepTimes.push((o.readyAt - o.createdAt) / 60000);
     for (const l of o.lines) {
       items += l.qty;
@@ -62,9 +77,10 @@ export function computeDailyReport(state: AppState, day: string): DailyReport {
     const ses = state.sessions.find((s) => s.id === sid);
     const sesOrders = orders.filter((o) => o.sessionId === sid);
     const bill = computeBill(sesOrders.reduce((s, o) => s + linesSubtotal(o.lines), 0), rate);
-    grossFromSessions += bill.total;
+    const fees = sesOrders.reduce((s, o) => s + (o.deliveryFee ?? 0), 0);
+    grossFromSessions += bill.total + fees;
     if (ses?.paymentStatus === "paid" && ses.paymentMode) {
-      const amt = ses.amountPaid ?? bill.total;
+      const amt = ses.amountPaid ?? bill.total + fees;
       split[ses.paymentMode].count += 1;
       split[ses.paymentMode].amount += amt;
       collected += amt;
@@ -95,5 +111,12 @@ export function computeDailyReport(state: AppState, day: string): DailyReport {
     avgPrepMinutes: prepTimes.length ? round2(prepTimes.reduce((a, b) => a + b, 0) / prepTimes.length) : null,
     feedback: { count: fb.length, food, ambience, service, overall: fb.length ? round2((food + ambience + service) / 3) : 0 },
     hourly,
+    channelSplit: {
+      dineIn: { ...channelSplit.dineIn, amount: round2(channelSplit.dineIn.amount) },
+      takeaway: { ...channelSplit.takeaway, amount: round2(channelSplit.takeaway.amount) },
+      delivery: { ...channelSplit.delivery, amount: round2(channelSplit.delivery.amount) },
+    },
+    cancelledOrders: dayOrders.length - orders.length,
+    deliveryFees: round2(deliveryFees),
   };
 }

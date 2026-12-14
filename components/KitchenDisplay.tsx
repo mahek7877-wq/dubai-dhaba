@@ -8,7 +8,7 @@ import { getTable, KDS_LATE_MIN, KDS_WARN_MIN } from "@/lib/config";
 import { playNewOrderChime, unlockAudio } from "@/lib/sound";
 import { useAppState, useNow } from "@/lib/store";
 import type { Order, OrderStatus } from "@/lib/types";
-import { cn, formatElapsed, formatTime, lineLabel } from "@/lib/utils";
+import { cn, formatElapsed, formatTime, isOnlineOrder, isOpenOrder, lineLabel, orderPlace } from "@/lib/utils";
 
 const COLUMNS: { key: OrderStatus; title: string; action: string; color: string }[] = [
   { key: "received", title: "New Orders", action: "Start Preparing", color: "bg-sky-500" },
@@ -23,7 +23,7 @@ export function KitchenDisplay() {
   const [flash, setFlash] = useState<Set<string>>(new Set());
   const seen = useRef<Set<string> | null>(null);
 
-  const orders = useMemo(() => (state ? state.orders.filter((o) => o.status !== "served").sort((a, b) => a.createdAt - b.createdAt) : []), [state]);
+  const orders = useMemo(() => (state ? state.orders.filter((o) => isOpenOrder(o)).sort((a, b) => a.createdAt - b.createdAt) : []), [state]);
   const recentlyServed = useMemo(
     () => (state ? state.orders.filter((o) => o.status === "served" && o.servedAt && now - o.servedAt < 30 * 60000).sort((a, b) => (b.servedAt ?? 0) - (a.servedAt ?? 0)).slice(0, 6) : []),
     [state, now],
@@ -118,7 +118,7 @@ export function KitchenDisplay() {
                 className="flex items-center gap-2 rounded-xl bg-white/5 px-3 py-2 text-sm text-white/70 ring-1 ring-white/10 hover:bg-white/10"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                <b className="text-white">{o.tableId}</b> {o.id} · {o.servedAt ? formatTime(o.servedAt) : ""}
+                <b className="text-white">{orderPlace(o)}</b> {o.id} · {o.servedAt ? formatTime(o.servedAt) : ""}
               </button>
             ))}
           </div>
@@ -168,9 +168,15 @@ function TicketCard({ order, now, action, flash }: { order: Order; now: number; 
         )}
       >
         <div className="flex items-center gap-3">
-          <span className="font-display text-3xl font-extrabold leading-none">{order.tableId}</span>
+          {isOnlineOrder(order) ? (
+            <span className="rounded-lg bg-white/15 px-2 py-1 font-display text-xl font-extrabold leading-none">
+              {order.channel === "delivery" ? "🛵 DELIVERY" : "🥡 TAKEAWAY"}
+            </span>
+          ) : (
+            <span className="font-display text-3xl font-extrabold leading-none">{order.tableId}</span>
+          )}
           <span className="text-xs leading-tight opacity-80">
-            {table?.kind === "majlis" ? "Majlis" : "Table"}
+            {isOnlineOrder(order) ? order.customer?.name ?? "Online" : table?.kind === "majlis" ? "Majlis" : "Table"}
             <br />
             <span className="font-mono font-semibold">{order.id}</span>
           </span>

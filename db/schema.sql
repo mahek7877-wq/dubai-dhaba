@@ -107,3 +107,11 @@ DROP POLICY IF EXISTS "dd menu images upload" ON storage.objects;
 CREATE POLICY "dd menu images upload" ON storage.objects
   FOR INSERT TO anon, authenticated
   WITH CHECK (bucket_id = 'menu-images' AND (storage.foldername(name))[1] = 'dishes');
+
+-- Cheap change check used by every device before downloading the full state (saves mobile data).
+CREATE OR REPLACE FUNCTION public.dd_get_version()
+RETURNS bigint LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
+  SELECT updated_at FROM public.app_state WHERE id = 1;
+$$;
+REVOKE ALL ON FUNCTION public.dd_get_version() FROM public;
+GRANT EXECUTE ON FUNCTION public.dd_get_version() TO anon, authenticated;

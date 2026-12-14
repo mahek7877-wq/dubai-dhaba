@@ -9,6 +9,8 @@ Built with Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS and Lucid
 | Kitchen Display (KDS) | `/kitchen` | Kitchen tablet / TV |
 | Owner dashboard | `/admin` | Owner / manager |
 | QR generator | `/admin?tab=qr` | Print table cards |
+| Online order & table booking | `/order` (`/order?tab=book`) | Public: delivery, takeaway, pre-booking |
+| Staff app | `/staff` | Managers & waiters (name + PIN login) |
 | Hub | `/` | Quick links |
 
 ---
@@ -66,6 +68,25 @@ The demo bar can be hidden with the ▲ button or **Ctrl+Shift+D**. Set `NEXT_PU
 - Settings: Wi-Fi, UPI ID, Razorpay Key ID, Google Review URL, owner WhatsApp, closing time, GSTIN, GST rate, and data reset
 
 ---
+
+### Inventory & recipes (Admin → Inventory)
+- 60 common raw materials are preloaded (meat, rice, kataifi, cream cheese, spices, packaging…) with stock 0. Edit, delete or add your own.
+- **Stock in** (purchases with price & supplier), **Waste** (spoilage), **Count** (physical stock-take; the difference is logged).
+- **Recipes:** every menu dish has a recipe card. Enter what a batch uses, e.g. *10 Kunafa = 20 packets kataifi + 1 kg cream cheese*. For sizes, set a multiplier (Al-Faham Full ×2, Sultan Thaal Serves 8 ×2).
+- Every order deducts stock automatically, and cancelled orders put it back. A dish turns **Sold out** on all menus when its ingredients run out, and comes back after a restock (Settings → Inventory to switch off).
+- See "Can make" per dish, food cost & margin (when costs are entered), low-stock alerts and the full stock history.
+
+### Staff & roles (Admin → Staff & Tasks)
+- Add **Managers** and **Waiters** with a 4–6 digit PIN, and give each waiter a section (e.g. T1–T5).
+- Tick exactly what each role may do: tables, waiter calls, order status, payments, closing tables, cancelling, stock, inventory, sales, bookings, online orders, assigning tasks.
+- Assign tasks to a person or to all waiters/managers, with priority and a due time.
+- Staff open **/staff** on their phone, tap their name and enter their PIN. They only see their permitted screens, their section's tables and their own tasks, with sound alerts.
+
+### Online orders & table booking (`/order`)
+- Delivery (fee, free-above amount, minimum order, area note) and takeaway, with UPI QR / card (Razorpay) / cash on delivery / pay at pickup.
+- Live tracking on the customer's phone (Received → Preparing → Out for delivery → Delivered). Customers can cancel before the kitchen starts.
+- Table pre-booking: date, time slot, guests, Table/Majlis preference, occasion, special request. The owner confirms, assigns a table and can send a WhatsApp confirmation in one tap.
+- Online orders appear on the KDS as 🛵 DELIVERY / 🥡 TAKEAWAY and in Admin → Online Orders, and they are counted separately in sales reports.
 
 ## 3. Before going live: checklist
 

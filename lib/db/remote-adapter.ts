@@ -1,6 +1,6 @@
 import type { AppState } from "../types";
 import { cloneState, type DataAdapter, type Recipe } from "./adapter";
-import { createInitialState } from "../config";
+import { createInitialState, normalizeState } from "../config";
 
 const CHANNEL_NAME = "dubai-dhaba:sync";
 const POLL_MS = 2000;
@@ -11,6 +11,8 @@ type SaveResult = { ok: true } | { ok: false; state: AppState | null } | { ok: f
 /** How the browser reaches the shared state. */
 interface Transport {
   get(): Promise<AppState | null>;
+  /** Cheap check: the latest updatedAt, or undefined if the transport can't tell. */
+  version?(): Promise<number | null>;
   save(next: AppState, expectedUpdatedAt: number | null): Promise<SaveResult>;
 }
 
@@ -46,6 +48,10 @@ class SupabaseTransport implements Transport {
   }
   async get() {
     return (await this.rpc<AppState | null>("dd_get_state", {})) ?? null;
+  }
+  async version() {
+    const v = await this.rpc<number | string | null>("dd_get_version", {});
+    return v === null ? null : Number(v);
   }
   async save(next: AppState, expectedUpdatedAt: number | null): Promise<SaveResult> {
     const r = await this.rpc<{ ok: boolean; state?: AppState | null }>("dd_save_state", { new_state: next, expected_updated_at: expectedUpdatedAt });
@@ -138,6 +144,10 @@ export class RemoteApiAdapter implements DataAdapter {
 
   private async refresh(initial = false) {
     try {
+      if (!initial && this.loaded && this.transport.version) {
+        const v = await this.transport.version().catch(() => null);
+        if (v !== null && v === this.cache.updatedAt) return; // nothing changed — skip the full download
+      }
       const s = await this.transport.get();
       if (s) {
         this.loaded = true;
@@ -159,7 +169,8 @@ export class RemoteApiAdapter implements DataAdapter {
     }
   }
 
-  private setCache(s: AppState) {
+  private setCache(raw: AppState) {
+    const s = normalizeState(raw);
     this.cache = s;
     this.listeners.forEach((l) => l(s));
   }

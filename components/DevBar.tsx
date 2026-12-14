@@ -55,7 +55,7 @@ function DevBarInner() {
   };
 
   // Guests scanning a table QR must never see staff/demo navigation.
-  if (!ENABLED || !mounted || pathname.startsWith("/menu")) return null;
+  if (!ENABLED || !mounted || pathname.startsWith("/menu") || pathname.startsWith("/order") || pathname.startsWith("/staff")) return null;
 
   if (!open) {
     return (

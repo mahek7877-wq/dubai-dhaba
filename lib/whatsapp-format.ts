@@ -11,16 +11,28 @@ export function formatOrderMessage(order: Order, settings: Settings): string {
       return `• ${l.qty} × ${lineLabel(l)} — ${formatINR(l.unitPrice * l.qty)}${extras ? `\n   ${extras}` : ""}`;
     })
     .join("\n");
+  const fee = order.deliveryFee ?? 0;
+  const where =
+    order.channel === "delivery" ? "🛵 *DELIVERY*" : order.channel === "takeaway" ? "🥡 *TAKEAWAY*" : `*Table:* ${order.tableId}`;
+  const cust = order.customer
+    ? [
+        `👤 ${order.customer.name} · 📞 ${order.customer.phone}`,
+        order.customer.address ? `📍 ${order.customer.address}${order.customer.landmark ? ` (Near ${order.customer.landmark})` : ""}` : "",
+        order.customer.note ? `📝 ${order.customer.note}` : "",
+      ].filter(Boolean)
+    : [];
   return [
     `🔔 *New Order — ${settings.restaurantName}*`,
-    `*Order:* ${order.id}   *Table:* ${order.tableId}`,
+    `*Order:* ${order.id}   ${where}`,
+    ...cust,
     `*Time:* ${formatTime(order.createdAt)}   *ETA:* ${order.etaMinutes} min`,
     "",
     lines,
     "",
     `Subtotal: ${formatINR(bill.subtotal)}`,
     `GST (${settings.gstRate}%): ${formatINR(bill.gst)}`,
-    `*Total: ${formatINR(bill.total)}*`,
+    ...(fee ? [`Delivery: ${formatINR(fee)}`] : []),
+    `*Total: ${formatINR(bill.total + fee)}*`,
   ].join("\n");
 }
 
@@ -38,7 +50,8 @@ export function formatDailyReport(r: DailyReport, settings: Settings): string {
     `🧾 Net Sales (excl. GST): ${formatINR(r.netSales)}`,
     `🏛 GST Collected: ${formatINR(r.gstCollected)}`,
     `📦 Orders: ${r.totalOrders}  |  Items: ${r.itemsSold}`,
-    `🍽 Tables Served: ${r.tablesServed}`,
+    `🍽 Dine-in: ${r.channelSplit.dineIn.count} (${formatINR(r.channelSplit.dineIn.amount)})  |  🥡 Takeaway: ${r.channelSplit.takeaway.count} (${formatINR(r.channelSplit.takeaway.amount)})  |  🛵 Delivery: ${r.channelSplit.delivery.count} (${formatINR(r.channelSplit.delivery.amount)})`,
+    r.cancelledOrders ? `❌ Cancelled orders: ${r.cancelledOrders}` : "",
     `📈 Avg Order Value: ${formatINR(r.avgOrderValue)}`,
     "",
     `*Payments Collected: ${formatINR(r.collected)}*`,

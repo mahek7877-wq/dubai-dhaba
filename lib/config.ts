@@ -1,5 +1,6 @@
-import type { AppState, Settings, TableDef } from "./types";
+import type { AppState, MenuItem, Recipe, Settings, TableDef } from "./types";
 import { DEFAULT_MENU } from "./menu-data";
+import { DEFAULT_INGREDIENTS, DEFAULT_ROLE_PERMISSIONS, DEFAULT_VARIANT_MULTIPLIERS } from "./inventory-data";
 
 export const TABLES: TableDef[] = [
   ...Array.from({ length: 15 }, (_, i) => ({
@@ -41,12 +42,25 @@ export const DEFAULT_SETTINGS: Settings = {
   autoSendOrderAlerts: true,
   autoSendDailyReport: true,
   publicBaseUrl: "",
+  takeawayEnabled: true,
+  deliveryEnabled: true,
+  deliveryFee: 40,
+  freeDeliveryAbove: 799,
+  minDeliveryOrder: 299,
+  deliveryAreaNote: "We deliver within 5 km of Ravet BRT Road (Ravet, Punawale, Kiwale, Akurdi, Nigdi Pradhikaran).",
+  bookingEnabled: true,
+  bookingOpenTime: "12:00",
+  bookingLastTime: "22:30",
+  bookingSlotMinutes: 30,
+  bookingMaxGuests: 20,
+  bookingAdvanceDays: 30,
+  autoStockFromInventory: true,
 };
 
 export const STATE_VERSION = 1;
 
 export function createInitialState(): AppState {
-  return {
+  return normalizeState({
     version: STATE_VERSION,
     menu: DEFAULT_MENU.map((m) => ({ ...m, variants: m.variants?.map((v) => ({ ...v })), tags: [...m.tags] })),
     orders: [],
@@ -57,8 +71,49 @@ export function createInitialState(): AppState {
     orderCounter: 1000,
     reportsSent: [],
     updatedAt: Date.now(),
+  } as unknown as AppState);
+}
+
+function withVariantMultipliers(m: MenuItem): MenuItem {
+  if (!m.variants?.length) return m;
+  const defaults = DEFAULT_VARIANT_MULTIPLIERS[m.id] ?? {};
+  if (m.variants.every((v) => typeof v.recipeMultiplier === "number")) return m;
+  return { ...m, variants: m.variants.map((v) => (typeof v.recipeMultiplier === "number" ? v : { ...v, recipeMultiplier: defaults[v.id] ?? 1 })) };
+}
+
+/**
+ * Upgrades older saved data in place-safe way: fills new sections (inventory, staff, bookings…)
+ * with defaults and makes sure every menu dish has a recipe card for the chef to fill in.
+ * Safe to call repeatedly.
+ */
+export function normalizeState(input: AppState): AppState {
+  const s = { ...input } as AppState;
+  s.settings = { ...DEFAULT_SETTINGS, ...(s.settings ?? {}) };
+  s.menu = (s.menu ?? []).map(withVariantMultipliers);
+  s.orders = s.orders ?? [];
+  s.sessions = s.sessions ?? [];
+  s.waiterRequests = s.waiterRequests ?? [];
+  s.feedback = s.feedback ?? [];
+  s.reportsSent = s.reportsSent ?? [];
+  s.ingredients = s.ingredients ?? DEFAULT_INGREDIENTS.map((i) => ({ ...i }));
+  s.stockMoves = s.stockMoves ?? [];
+  s.staff = s.staff ?? [];
+  s.rolePermissions = {
+    manager: s.rolePermissions?.manager ?? [...DEFAULT_ROLE_PERMISSIONS.manager],
+    waiter: s.rolePermissions?.waiter ?? [...DEFAULT_ROLE_PERMISSIONS.waiter],
   };
+  s.tasks = s.tasks ?? [];
+  s.bookings = s.bookings ?? [];
+  s.bookingCounter = s.bookingCounter ?? 2000;
+  const recipes: Recipe[] = (s.recipes ?? []).filter((r) => s.menu.some((m) => m.id === r.itemId));
+  for (const m of s.menu) {
+    if (!recipes.some((r) => r.itemId === m.id)) recipes.push({ itemId: m.id, batchQty: 1, ingredients: [] });
+  }
+  s.recipes = recipes;
+  return s;
 }
 
 export const KDS_WARN_MIN = 15;
 export const KDS_LATE_MIN = 25;
+
+export const ONLINE_TABLE_ID = "ONLINE";

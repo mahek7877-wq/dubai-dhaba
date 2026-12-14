@@ -1,6 +1,6 @@
 import type { AppState } from "../types";
 import { cloneState, type DataAdapter, type Recipe } from "./adapter";
-import { createInitialState, STATE_VERSION } from "../config";
+import { createInitialState, normalizeState, STATE_VERSION } from "../config";
 
 const STORAGE_KEY = "dubai-dhaba:state:v1";
 const CHANNEL_NAME = "dubai-dhaba:sync";
@@ -10,7 +10,7 @@ export function parseState(raw: string | null): AppState | null {
   try {
     const s = JSON.parse(raw) as AppState;
     if (!s || s.version !== STATE_VERSION || !Array.isArray(s.menu)) return null;
-    return s;
+    return normalizeState(s);
   } catch {
     return null;
   }

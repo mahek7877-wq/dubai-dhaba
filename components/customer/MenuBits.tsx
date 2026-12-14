@@ -1,5 +1,5 @@
 import { Flame, Sparkles, Star, TrendingUp, Zap } from "lucide-react";
-import type { DishTag, OrderStatus } from "@/lib/types";
+import type { DishTag, OrderChannel, OrderStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export function VegMark({ veg }: { veg: boolean }) {
@@ -32,12 +32,22 @@ export const STATUS_STEPS: { key: OrderStatus; label: string }[] = [
   { key: "served", label: "Served" },
 ];
 
+export function stepLabels(channel?: OrderChannel): string[] {
+  if (channel === "delivery") return ["Order Received", "Preparing", "Out for Delivery", "Delivered"];
+  if (channel === "takeaway") return ["Order Received", "Preparing", "Ready for Pickup", "Picked Up"];
+  return STATUS_STEPS.map((s) => s.label);
+}
+
 export function statusIndex(s: OrderStatus): number {
   return STATUS_STEPS.findIndex((x) => x.key === s);
 }
 
-export function ProgressTracker({ status, compact = false }: { status: OrderStatus; compact?: boolean }) {
+export function ProgressTracker({ status, compact = false, channel }: { status: OrderStatus; compact?: boolean; channel?: OrderChannel }) {
+  if (status === "cancelled") {
+    return <p className="rounded-xl bg-red-50 px-3 py-2 text-center text-sm font-bold text-red-700">Order cancelled</p>;
+  }
   const idx = statusIndex(status);
+  const labels = stepLabels(channel);
   const pct = (idx / (STATUS_STEPS.length - 1)) * 100;
   return (
     <div>
@@ -59,9 +69,9 @@ export function ProgressTracker({ status, compact = false }: { status: OrderStat
       </div>
       {!compact && (
         <div className="mt-2 grid grid-cols-4 text-center text-[10px] font-semibold leading-tight sm:text-xs">
-          {STATUS_STEPS.map((s, i) => (
-            <span key={s.key} className={cn(i <= idx ? "text-emerald-900" : "text-charcoal-400")}>
-              {s.label}
+          {labels.map((label, i) => (
+            <span key={label} className={cn(i <= idx ? "text-emerald-900" : "text-charcoal-400")}>
+              {label}
             </span>
           ))}
         </div>

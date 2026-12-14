@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { MessageCircle, RotateCcw, Save, Send } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
+import { QRImage } from "@/components/ui/QRImage";
 import { resetDemoData, updateSettings } from "@/lib/actions";
 import { postWhatsApp } from "@/lib/notify";
 import type { AppState, Settings } from "@/lib/types";
@@ -10,6 +11,8 @@ import { waLink } from "@/lib/utils";
 
 export function SettingsPanel({ state }: { state: AppState }) {
   const toast = useToast();
+  const [origin, setOrigin] = useState("");
+  useEffect(() => setOrigin(window.location.origin), []);
   const [s, setS] = useState<Settings>(state.settings);
   const [dirty, setDirty] = useState(false);
 
@@ -123,6 +126,75 @@ export function SettingsPanel({ state }: { state: AppState }) {
               <MessageCircle className="h-4 w-4" /> Test wa.me link
             </a>
           </div>
+        </Card>
+
+        <Card title="Online orders & table booking">
+          <div className="rounded-xl bg-emerald-50 p-3 text-xs text-emerald-900">
+            Share this link on Instagram, Google Business & WhatsApp:
+            <div className="mt-1 flex flex-wrap items-center gap-2">
+              <code className="rounded bg-white px-2 py-1 font-mono text-[11px]">{origin}/order</code>
+              <a className="font-bold underline" href="/order" target="_blank" rel="noreferrer">
+                Open
+              </a>
+              <a className="font-bold underline" href="/order?tab=book" target="_blank" rel="noreferrer">
+                Booking link
+              </a>
+            </div>
+            {origin && (
+              <div className="mt-2 w-fit rounded-lg bg-white p-1.5">
+                <QRImage value={`${s.publicBaseUrl || origin}/order`} size={110} alt="Online order QR" />
+              </div>
+            )}
+          </div>
+          <Toggle label="Accept delivery orders" checked={s.deliveryEnabled} onChange={(v) => set("deliveryEnabled", v)} />
+          <Toggle label="Accept takeaway orders" checked={s.takeawayEnabled} onChange={(v) => set("takeawayEnabled", v)} />
+          <div className="grid grid-cols-3 gap-3">
+            <Field label="Delivery fee ₹">
+              <input className="input" type="number" min={0} value={s.deliveryFee} onChange={(e) => set("deliveryFee", Number(e.target.value))} />
+            </Field>
+            <Field label="Free above ₹ (0 = never)">
+              <input className="input" type="number" min={0} value={s.freeDeliveryAbove} onChange={(e) => set("freeDeliveryAbove", Number(e.target.value))} />
+            </Field>
+            <Field label="Min. delivery order ₹">
+              <input className="input" type="number" min={0} value={s.minDeliveryOrder} onChange={(e) => set("minDeliveryOrder", Number(e.target.value))} />
+            </Field>
+          </div>
+          <Field label="Delivery area (shown to customers)">
+            <input className="input" value={s.deliveryAreaNote} onChange={(e) => set("deliveryAreaNote", e.target.value)} />
+          </Field>
+          <Toggle label="Accept online table bookings" checked={s.bookingEnabled} onChange={(v) => set("bookingEnabled", v)} />
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <Field label="First booking time">
+              <input className="input" type="time" value={s.bookingOpenTime} onChange={(e) => set("bookingOpenTime", e.target.value)} />
+            </Field>
+            <Field label="Last booking time">
+              <input className="input" type="time" value={s.bookingLastTime} onChange={(e) => set("bookingLastTime", e.target.value)} />
+            </Field>
+            <Field label="Slot every (min)">
+              <select className="input" value={s.bookingSlotMinutes} onChange={(e) => set("bookingSlotMinutes", Number(e.target.value))}>
+                {[15, 30, 45, 60].map((m) => (
+                  <option key={m} value={m}>
+                    {m}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Max guests per booking">
+              <input className="input" type="number" min={1} value={s.bookingMaxGuests} onChange={(e) => set("bookingMaxGuests", Number(e.target.value))} />
+            </Field>
+            <Field label="Book up to (days ahead)">
+              <input className="input" type="number" min={1} max={180} value={s.bookingAdvanceDays} onChange={(e) => set("bookingAdvanceDays", Number(e.target.value))} />
+            </Field>
+          </div>
+        </Card>
+
+        <Card title="Inventory">
+          <Toggle
+            label="Auto deduct stock on every order & show dishes as Sold out when ingredients run out"
+            checked={s.autoStockFromInventory}
+            onChange={(v) => set("autoStockFromInventory", v)}
+          />
+          <p className="text-xs text-charcoal-400">Only dishes with a recipe are affected. Dishes without a recipe work as before.</p>
         </Card>
 
         <Card title="Demo data">

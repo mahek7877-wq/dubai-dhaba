@@ -6,11 +6,11 @@ import Link from "next/link";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/Toast";
 import { ProgressTracker } from "@/components/customer/MenuBits";
-import { activeSession, closeSession, markSessionPaid, resolveWaiterRequest, sessionOrders, setOrderStatus } from "@/lib/actions";
-import { KDS_LATE_MIN, KDS_WARN_MIN, TABLES } from "@/lib/config";
+import { activeSession, cancelOrder, closeSession, markSessionPaid, resolveWaiterRequest, sessionOrders, setOrderStatus } from "@/lib/actions";
+import { KDS_LATE_MIN, KDS_WARN_MIN, ONLINE_TABLE_ID, TABLES } from "@/lib/config";
 import { useNow } from "@/lib/store";
 import type { AppState, OrderStatus, PaymentMode, TableDef, TableSession } from "@/lib/types";
-import { aggregateLines, cn, computeBill, formatElapsed, formatINR, formatTime, lineLabel, linesSubtotal } from "@/lib/utils";
+import { aggregateLines, cn, computeBill, formatElapsed, formatINR, formatTime, isOpenOrder, lineLabel, linesSubtotal, orderPlace } from "@/lib/utils";
 
 type TableStatus = "free" | "ordering" | "bill" | "verify" | "paid";
 
@@ -32,13 +32,24 @@ const STATUS_UI: Record<TableStatus, { label: string; cls: string }> = {
 
 const MODE_LABEL: Record<PaymentMode, string> = { online: "UPI / Online", cash: "Cash at table", counter: "Pay at counter" };
 
-export function LiveOps({ state }: { state: AppState }) {
+export interface LiveCan {
+  resolveCalls: boolean;
+  updateOrders: boolean;
+  collectPayments: boolean;
+  closeTables: boolean;
+  cancelOrders: boolean;
+}
+const ALL_CAN: LiveCan = { resolveCalls: true, updateOrders: true, collectPayments: true, closeTables: true, cancelOrders: true };
+
+/** `section`: a waiter's tables (empty/undefined = all). */
+export function LiveOps({ state, can = ALL_CAN, section, by = "Owner" }: { state: AppState; can?: LiveCan; section?: string[]; by?: string }) {
+  const inSection = (tableId: string) => !section || section.length === 0 || section.includes(tableId);
   const now = useNow(1000);
   const [openTable, setOpenTable] = useState<TableDef | null>(null);
-  const calls = state.waiterRequests.filter((r) => !r.resolved).sort((a, b) => a.createdAt - b.createdAt);
-  const activeOrders = state.orders.filter((o) => o.status !== "served").sort((a, b) => a.createdAt - b.createdAt);
+  const calls = state.waiterRequests.filter((r) => !r.resolved && inSection(r.tableId)).sort((a, b) => a.createdAt - b.createdAt);
+  const activeOrders = state.orders.filter((o) => isOpenOrder(o)).sort((a, b) => a.createdAt - b.createdAt);
   const sessions = state.sessions.filter((s) => s.status === "active");
-  const billQueue = sessions.filter((s) => s.paymentStatus === "requested");
+  const billQueue = sessions.filter((s) => s.paymentStatus === "requested" && s.tableId !== ONLINE_TABLE_ID);
 
   const runningTotal = sessions.reduce((sum, s) => sum + computeBill(sessionOrders(state, s.id).reduce((a, o) => a + linesSubtotal(o.lines), 0), state.settings.gstRate).total, 0);
 
@@ -70,7 +81,7 @@ export function LiveOps({ state }: { state: AppState }) {
                       <p className="text-sm font-bold">{r.type}</p>
                       <p className="text-xs text-charcoal-600">{formatElapsed(now - r.createdAt)} ago</p>
                     </div>
-                    <button className="btn-primary px-3 py-2" onClick={() => resolveWaiterRequest(r.id)}>
+                    <button className="btn-primary px-3 py-2" disabled={!can.resolveCalls} title={can.resolveCalls ? "" : "Not allowed for your role"} onClick={() => resolveWaiterRequest(r.id)}>
                       <Check className="h-4 w-4" /> Resolve
                     </button>
                   </li>
@@ -116,12 +127,12 @@ export function LiveOps({ state }: { state: AppState }) {
             </div>
           </div>
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-            {TABLES.map((t) => {
+            {TABLES.filter((t) => inSection(t.id)).map((t) => {
               const ses = activeSession(state, t.id);
               const st = tableStatus(ses);
               const orders = ses ? sessionOrders(state, ses.id) : [];
               const total = computeBill(orders.reduce((a, o) => a + linesSubtotal(o.lines), 0), state.settings.gstRate).total;
-              const cooking = orders.filter((o) => o.status !== "served").length;
+              const cooking = orders.filter((o) => isOpenOrder(o)).length;
               const call = calls.some((c) => c.tableId === t.id);
               return (
                 <button
@@ -181,7 +192,7 @@ export function LiveOps({ state }: { state: AppState }) {
                   return (
                     <tr key={o.id} className="border-b border-charcoal-50 align-top">
                       <td className="py-2.5 font-mono font-semibold">{o.id}</td>
-                      <td className="font-bold text-emerald-900">{o.tableId}</td>
+                      <td className="font-bold text-emerald-900">{orderPlace(o)}</td>
                       <td className="max-w-xs text-xs text-charcoal-600">{o.lines.map((l) => `${l.qty}× ${lineLabel(l)}`).join(", ")}</td>
                       <td>
                         <span className={cn("font-mono text-xs font-bold", mins >= KDS_LATE_MIN ? "text-red-600" : mins >= KDS_WARN_MIN ? "text-yellow-600" : "text-charcoal-600")}>
@@ -192,12 +203,22 @@ export function LiveOps({ state }: { state: AppState }) {
                         <select
                           className="input py-1.5 text-xs"
                           value={o.status}
-                          onChange={(e) => setOrderStatus(o.id, e.target.value as OrderStatus)}
+                          disabled={!can.updateOrders}
+                          onChange={(e) => {
+                            const v = e.target.value as OrderStatus;
+                            if (v === "cancelled") {
+                              const reason = window.prompt(`Cancel ${o.id}? Reason:`, "Customer changed mind");
+                              if (reason !== null) void cancelOrder(o.id, reason, by);
+                              return;
+                            }
+                            void setOrderStatus(o.id, v);
+                          }}
                         >
                           <option value="received">Order Received</option>
                           <option value="preparing">Preparing</option>
                           <option value="ready">Ready</option>
                           <option value="served">Served</option>
+                          {can.cancelOrders && <option value="cancelled">✕ Cancel order</option>}
                         </select>
                       </td>
                       <td className="text-right font-semibold">{formatINR(computeBill(linesSubtotal(o.lines), state.settings.gstRate).total)}</td>
@@ -210,7 +231,7 @@ export function LiveOps({ state }: { state: AppState }) {
         )}
       </section>
 
-      <TableModal table={openTable} state={state} onClose={() => setOpenTable(null)} />
+      <TableModal table={openTable} state={state} can={can} onClose={() => setOpenTable(null)} />
     </div>
   );
 }
@@ -224,7 +245,7 @@ function Kpi({ label, value, alert }: { label: string; value: React.ReactNode; a
   );
 }
 
-function TableModal({ table, state, onClose }: { table: TableDef | null; state: AppState; onClose: () => void }) {
+function TableModal({ table, state, can, onClose }: { table: TableDef | null; state: AppState; can: LiveCan; onClose: () => void }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   if (!table) return null;
@@ -266,7 +287,9 @@ function TableModal({ table, state, onClose }: { table: TableDef | null; state: 
       footer={
         ses && (
           <div className="flex flex-wrap items-center gap-2">
-            {ses.paymentStatus !== "paid" ? (
+            {ses.paymentStatus !== "paid" && !can.collectPayments ? (
+              <span className="mr-auto text-xs text-charcoal-400">Payment collection is done by the manager/owner.</span>
+            ) : ses.paymentStatus !== "paid" ? (
               <>
                 <span className="mr-auto text-sm font-semibold text-charcoal-600">Mark paid:</span>
                 <button className="btn-primary" disabled={busy || !orders.length} onClick={() => pay("online")}>
@@ -285,7 +308,7 @@ function TableModal({ table, state, onClose }: { table: TableDef | null; state: 
                 {ses.paidAt ? ` at ${formatTime(ses.paidAt)}` : ""}
               </span>
             )}
-            <button className={ses.paymentStatus === "paid" ? "btn-gold" : "btn-ghost"} disabled={busy} onClick={close}>
+            <button className={ses.paymentStatus === "paid" ? "btn-gold" : "btn-ghost"} disabled={busy || !can.closeTables} onClick={close}>
               <DoorClosed className="h-4 w-4" /> Close table
             </button>
           </div>

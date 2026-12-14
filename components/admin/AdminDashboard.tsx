@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { BarChart3, BellRing, ChefHat, LayoutGrid, QrCode, Send, Settings as SettingsIcon, UtensilsCrossed, Volume2, VolumeX } from "lucide-react";
+import { BarChart3, BellRing, Bike, Boxes, CalendarDays, ChefHat, LayoutGrid, QrCode, Send, Settings as SettingsIcon, Users, UtensilsCrossed, Volume2, VolumeX } from "lucide-react";
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { useToast } from "@/components/ui/Toast";
@@ -18,10 +18,20 @@ import { LiveOps } from "./LiveOps";
 import { MenuManager } from "./MenuManager";
 import { QRGenerator } from "./QRGenerator";
 import { SettingsPanel } from "./SettingsPanel";
+import { Bookings } from "./Bookings";
+import { Inventory } from "./Inventory";
+import { OnlineOrders } from "./OnlineOrders";
+import { StaffManager } from "./StaffManager";
+import { isLow } from "@/lib/inventory";
+import { isOnlineOrder, isOpenOrder } from "@/lib/utils";
 
 const TABS = [
   { id: "live", label: "Live Operations", short: "Live", icon: LayoutGrid },
+  { id: "online", label: "Online Orders", short: "Online", icon: Bike },
+  { id: "bookings", label: "Bookings", short: "Bookings", icon: CalendarDays },
   { id: "menu", label: "Menu & Stock", short: "Menu", icon: UtensilsCrossed },
+  { id: "inventory", label: "Inventory", short: "Inventory", icon: Boxes },
+  { id: "staff", label: "Staff & Tasks", short: "Staff", icon: Users },
   { id: "analytics", label: "Sales Analytics", short: "Sales", icon: BarChart3 },
   { id: "qr", label: "QR Generator", short: "QR", icon: QrCode },
   { id: "settings", label: "Settings", short: "Settings", icon: SettingsIcon },
@@ -40,6 +50,7 @@ export function AdminDashboard() {
   const seenOrders = useRef<Set<string> | null>(null);
   const seenCalls = useRef<Set<string> | null>(null);
   const seenClaims = useRef<Set<string> | null>(null);
+  const seenBookings = useRef<Set<string> | null>(null);
 
   const setTab = (id: TabId) => router.replace(id === "live" ? "/admin" : `/admin?tab=${id}`, { scroll: false });
 
@@ -55,7 +66,7 @@ export function AdminDashboard() {
       const newClaims = state.sessions.filter(
         (s) => (s.paymentClaimedAt || s.paymentStatus === "requested") && !seenClaims.current!.has(`${s.id}:${s.paymentClaimedAt ?? s.billRequestedAt}`),
       );
-      newOrders.forEach((o) => toast("success", `New order ${o.id}`, `Table ${o.tableId} · ${o.lines.reduce((s, l) => s + l.qty, 0)} items`));
+      newOrders.forEach((o) => toast("success", `New ${o.channel === "delivery" ? "🛵 delivery " : o.channel === "takeaway" ? "🥡 takeaway " : ""}order ${o.id}`, `${o.customer ? o.customer.name : `Table ${o.tableId}`} · ${o.lines.reduce((s, l) => s + l.qty, 0)} items`));
       newCalls.forEach((r) => toast("info", `🔔 ${r.tableId}: ${r.type}`));
       newClaims.forEach((s) =>
         toast("info", `💳 ${s.tableId}: ${s.paymentClaimedAt ? "UPI payment to verify" : s.paymentMode === "counter" ? "Paying at counter" : s.paymentMode === "cash" ? "Cash bill requested" : "Bill requested"}`),
@@ -65,6 +76,13 @@ export function AdminDashboard() {
         else if (newCalls.length || newClaims.length) playAlertBeep();
       }
     }
+    const bookingIds = new Set(state.bookings.map((b) => b.id));
+    if (seenBookings.current) {
+      const fresh = state.bookings.filter((b) => !seenBookings.current!.has(b.id));
+      fresh.forEach((b) => toast("info", `📅 New booking ${b.id}`, `${b.name} · ${b.guests} guests · ${b.date} ${b.time}`));
+      if (fresh.length && soundOn) playAlertBeep();
+    }
+    seenBookings.current = bookingIds;
     seenOrders.current = orderIds;
     seenCalls.current = callIds;
     seenClaims.current = claimIds;
@@ -105,6 +123,11 @@ export function AdminDashboard() {
   if (!state) return <div className="flex min-h-screen items-center justify-center text-charcoal-400">Loading dashboard…</div>;
 
   const openCalls = state.waiterRequests.filter((r) => !r.resolved).length;
+  const badges: Partial<Record<TabId, number>> = {
+    online: state.orders.filter((o) => isOnlineOrder(o) && isOpenOrder(o)).length,
+    bookings: state.bookings.filter((b) => b.status === "pending").length,
+    inventory: state.ingredients.filter((i) => isLow(i) && state.recipes.some((r) => r.ingredients.some((x) => x.ingredientId === i.id))).length,
+  };
 
   return (
     <div className="min-h-screen bg-charcoal-50">
@@ -145,6 +168,9 @@ export function AdminDashboard() {
                 <Icon className="h-4 w-4" />
                 <span className="hidden sm:inline">{t.label}</span>
                 <span className="sm:hidden">{t.short}</span>
+                {badges[t.id] ? (
+                  <span className={cn("rounded-full px-1.5 text-[10px] font-extrabold", t.id === "inventory" ? "bg-red-600 text-white" : "bg-gold-400 text-emerald-950")}>{badges[t.id]}</span>
+                ) : null}
               </button>
             );
           })}
@@ -177,7 +203,11 @@ export function AdminDashboard() {
 
       <main className="mx-auto max-w-7xl p-4">
         {tab === "live" && <LiveOps state={state} />}
+        {tab === "online" && <OnlineOrders state={state} can={{ update: true, pay: true, cancel: true }} by="Owner" />}
+        {tab === "bookings" && <Bookings state={state} canEdit />}
         {tab === "menu" && <MenuManager state={state} />}
+        {tab === "inventory" && <Inventory state={state} />}
+        {tab === "staff" && <StaffManager state={state} />}
         {tab === "analytics" && <Analytics state={state} />}
         {tab === "qr" && <QRGenerator state={state} />}
         {tab === "settings" && <SettingsPanel state={state} />}
