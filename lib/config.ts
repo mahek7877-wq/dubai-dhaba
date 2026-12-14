@@ -2,14 +2,17 @@ import type { AppState, MenuItem, Recipe, Settings, TableDef } from "./types";
 import { DEFAULT_MENU } from "./menu-data";
 import { DEFAULT_INGREDIENTS, DEFAULT_ROLE_PERMISSIONS, DEFAULT_VARIANT_MULTIPLIERS } from "./inventory-data";
 
+export const TABLE_COUNT = 12;
+export const MAJLIS_COUNT = 4;
+
 export const TABLES: TableDef[] = [
-  ...Array.from({ length: 15 }, (_, i) => ({
+  ...Array.from({ length: TABLE_COUNT }, (_, i) => ({
     id: `T${i + 1}`,
     label: `Table ${i + 1}`,
     kind: "table" as const,
-    seats: i < 6 ? 2 : i < 12 ? 4 : 6,
+    seats: i < 4 ? 2 : i < 9 ? 4 : 6,
   })),
-  ...Array.from({ length: 5 }, (_, i) => ({
+  ...Array.from({ length: MAJLIS_COUNT }, (_, i) => ({
     id: `M${i + 1}`,
     label: `Majlis ${i + 1}`,
     kind: "majlis" as const,
@@ -38,7 +41,7 @@ export const DEFAULT_SETTINGS: Settings = {
   razorpayKeyId: "",
   googleReviewUrl: "https://search.google.com/local/writereview?placeid=YOUR_GOOGLE_PLACE_ID",
   ownerWhatsapp: "919850750188",
-  closingTime: "23:30",
+  closingTime: "23:55",
   autoSendOrderAlerts: true,
   autoSendDailyReport: true,
   publicBaseUrl: "",
@@ -49,12 +52,15 @@ export const DEFAULT_SETTINGS: Settings = {
   minDeliveryOrder: 299,
   deliveryAreaNote: "We deliver within 5 km of Ravet BRT Road (Ravet, Punawale, Kiwale, Akurdi, Nigdi Pradhikaran).",
   bookingEnabled: true,
-  bookingOpenTime: "12:00",
-  bookingLastTime: "22:30",
+  bookingOpenTime: "00:00",
+  bookingLastTime: "23:30",
   bookingSlotMinutes: 30,
   bookingMaxGuests: 20,
   bookingAdvanceDays: 30,
   autoStockFromInventory: true,
+  open24Hours: true,
+  openTime: "00:00",
+  closeTime: "23:59",
 };
 
 export const STATE_VERSION = 1;

@@ -7,7 +7,7 @@ import { LogoMark } from "@/components/Logo";
 import { QRImage } from "@/components/ui/QRImage";
 import { useToast } from "@/components/ui/Toast";
 import { updateSettings } from "@/lib/actions";
-import { TABLES } from "@/lib/config";
+import { MAJLIS_COUNT, TABLE_COUNT, TABLES } from "@/lib/config";
 import type { AppState, TableDef } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { publicBase, SITE_URL } from "@/lib/site";
@@ -51,7 +51,7 @@ export function QRGenerator({ state }: { state: AppState }) {
           <div className="flex overflow-hidden rounded-xl ring-1 ring-charcoal-200">
             {(["all", "table", "majlis"] as const).map((f) => (
               <button key={f} onClick={() => setFilter(f)} className={cn("px-3 py-2.5 text-xs font-bold capitalize", filter === f ? "bg-emerald-800 text-white" : "bg-white")}>
-                {f === "all" ? "All" : f === "table" ? "Tables T1–T15" : "Majlis M1–M5"}
+                {f === "all" ? "All" : f === "table" ? `Tables T1–T${TABLE_COUNT}` : `Majlis M1–M${MAJLIS_COUNT}`}
               </button>
             ))}
           </div>

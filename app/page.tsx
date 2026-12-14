@@ -1,16 +1,16 @@
 import Link from "next/link";
-import { CalendarDays, Flame, ShoppingBag, Sofa, Sparkles, UtensilsCrossed } from "lucide-react";
+import { CalendarDays, Clock, Flame, ShoppingBag, Sofa, Sparkles, UtensilsCrossed } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { LiveInfo } from "@/components/public/LiveInfo";
 import { getPublicData } from "@/lib/server/public-data";
-import { faqJsonLd, faqs, jsonLd, restaurantJsonLd, SEO } from "@/lib/seo";
+import { faqJsonLd, faqs, hoursLabel, jsonLd, restaurantJsonLd, SEO } from "@/lib/seo";
 import { formatINR } from "@/lib/utils";
 
 export const revalidate = 600;
 
 const HIGHLIGHTS = [
   { icon: Flame, title: "Smoky Mandi & Al-Faham", text: "Slow-cooked Yemeni mandi, kabsa, madfoon and charcoal-grilled Al-Faham, the Arabian way." },
-  { icon: Sofa, title: "Traditional Majlis seating", text: "Floor-seating Majlis for families and groups. Share the royal Sultan Thaal platter." },
+  { icon: Sofa, title: "12 tables + 4 Majlis", text: "Regular tables plus 4 traditional floor-seating Majlis for families and groups. Share the royal Sultan Thaal platter." },
   { icon: Sparkles, title: "Viral Dubai desserts", text: "Pistachio chocolate kunafa, cream cheese kunafa, baklava, Umm Ali and luqaimat." },
 ];
 
@@ -34,6 +34,9 @@ export default async function Home() {
 
         <header className="pt-14 text-center sm:pt-20">
           <p className="text-xs font-bold uppercase tracking-[0.35em] text-gold-300">Ravet BRT Road · Pune</p>
+          <p className="mx-auto mt-3 inline-flex items-center gap-2 rounded-full bg-gold-400/15 px-4 py-1.5 text-sm font-bold text-gold-300 ring-1 ring-gold-400/40">
+            <Clock className="h-4 w-4" aria-hidden /> {hoursLabel(settings)}
+          </p>
           <h1 className="mt-4 font-display text-4xl font-extrabold leading-tight text-white sm:text-6xl">
             Arabian Mandi Restaurant
             <br />
@@ -148,7 +151,8 @@ export default async function Home() {
 
         <footer className="mt-16 border-t border-white/10 pt-6 text-center text-xs text-white/50">
           <p>
-            <strong className="text-white/70">Dubai Dhaba</strong> · {settings.address} · <a href={`tel:${settings.phone.replace(/[^\d+]/g, "")}`}>{settings.phone}</a>
+            <strong className="text-white/70">Dubai Dhaba</strong> · {settings.address} · <a href={`tel:${settings.phone.replace(/[^\d+]/g, "")}`}>{settings.phone}</a> ·{" "}
+            {hoursLabel(settings)}
           </p>
           <p className="mt-1">© {new Date().getFullYear()} Dubai Dhaba · Prices in ₹, GST extra</p>
         </footer>

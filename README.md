@@ -5,7 +5,7 @@ Built with Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS and Lucid
 
 | Screen | URL | Who uses it |
 |---|---|---|
-| Customer menu | `/menu?table=T1` … `T15`, `/menu?table=M1` … `M5` | Guests (scan QR, no login) |
+| Customer menu | `/menu?table=T1` … `T12`, `/menu?table=M1` … `M4` | Guests (scan QR, no login) |
 | Kitchen Display (KDS) | `/kitchen` | Kitchen tablet / TV |
 | Owner dashboard | `/admin` | Owner / manager |
 | QR generator | `/admin?tab=qr` | Print table cards |
@@ -59,7 +59,7 @@ npm run build && npm start       # serves on port 3000
 - One-tap Start Preparing → Mark Ready → Served buttons, full-screen mode, and "recall" for recently served tickets
 
 **Owner dashboard**
-- Live Ops: KPIs, Call-Waiter alerts with **Resolve**, payment queue (incl. "Customer says UPI paid — verify" with the UTR), colour-coded grid of the 15 tables + 5 Majlis, and a table drawer to view the bill, mark paid (UPI / Cash / Counter) and close the table
+- Live Ops: KPIs, Call-Waiter alerts with **Resolve**, payment queue (incl. "Customer says UPI paid — verify" with the UTR), colour-coded grid of the 12 tables + 4 Majlis, and a table drawer to view the bill, mark paid (UPI / Cash / Counter) and close the table
 - Menu & Stock: add/edit/delete dishes, ₹ prices, variants, tags and prep time, plus a **1-click In-stock toggle**
 - Sales Analytics (any date): revenue, net sales, GST, orders, average order value, collected vs pending, UPI/Cash/Counter split, top dishes, revenue by hour, category sales and feedback scores
 - WhatsApp: **Send Report on WhatsApp** (`wa.me` link, works with no setup), Copy, and Send via API

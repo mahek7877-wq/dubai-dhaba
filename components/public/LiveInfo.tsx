@@ -1,6 +1,7 @@
 "use client";
 
-import { MapPin, MessageCircle, Phone } from "lucide-react";
+import { Clock, MapPin, MessageCircle, Phone } from "lucide-react";
+import { hoursLabel } from "@/lib/seo";
 import { useAppState } from "@/lib/store";
 import { DEFAULT_SETTINGS } from "@/lib/config";
 import { waLink } from "@/lib/utils";
@@ -17,6 +18,9 @@ export function LiveInfo() {
         <span>
           <span className="block font-bold">Find us</span>
           <span className="block text-sm text-white/70">{s.address}</span>
+          <span className="mt-1 flex items-center gap-1 text-xs font-semibold text-gold-300">
+            <Clock className="h-3 w-3" /> {hoursLabel(s)}
+          </span>
         </span>
       </a>
       <a href={`tel:${s.phone.replace(/[^\d+]/g, "")}`} className="flex items-start gap-3 rounded-2xl bg-white/5 p-4 ring-1 ring-gold-400/20 hover:bg-white/10">

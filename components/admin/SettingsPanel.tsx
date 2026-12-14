@@ -65,6 +65,21 @@ export function SettingsPanel({ state }: { state: AppState }) {
           </Field>
         </Card>
 
+        <Card title="Opening hours">
+          <Toggle label="Open 24 hours, all 7 days" checked={s.open24Hours} onChange={(v) => set("open24Hours", v)} />
+          {!s.open24Hours && (
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Opens at">
+                <input className="input" type="time" value={s.openTime} onChange={(e) => set("openTime", e.target.value)} />
+              </Field>
+              <Field label="Closes at">
+                <input className="input" type="time" value={s.closeTime} onChange={(e) => set("closeTime", e.target.value)} />
+              </Field>
+            </div>
+          )}
+          <p className="text-xs text-charcoal-400">Shown on the website and sent to Google. Keep it the same as your Google Business Profile.</p>
+        </Card>
+
         <Card title="Guest Wi-Fi">
           <Field label="Network name (SSID)">
             <input className="input" value={s.wifiSsid} onChange={(e) => set("wifiSsid", e.target.value)} />

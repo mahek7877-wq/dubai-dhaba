@@ -544,6 +544,15 @@ function BookTab({ state, onBooked }: { state: AppState; onBooked: (b: Booking) 
           <label className="label">Time</label>
           {slots.length === 0 ? (
             <p className="rounded-xl bg-charcoal-50 p-3 text-sm text-charcoal-600">No more slots on this day — please pick another date.</p>
+          ) : slots.length > 16 ? (
+            <select className="input text-base" value={time} onChange={(e) => setTime(e.target.value)} aria-label="Booking time">
+              <option value="">Choose a time…</option>
+              {slots.map((t) => (
+                <option key={t} value={t}>
+                  {niceTime(t)}
+                </option>
+              ))}
+            </select>
           ) : (
             <div className="grid grid-cols-4 gap-2">
               {slots.map((t) => (

@@ -36,12 +36,18 @@ export function faqs(settings: Settings): { q: string; a: string }[] {
       a: `Dubai Dhaba is on ${settings.address}. It is easy to reach from Punawale, Kiwale, Akurdi, Nigdi, Tathawade and Wakad.`,
     },
     {
-      q: "What is Dubai Dhaba famous for?",
-      a: "Our slow-smoked Chicken and Mutton Mandi, the Sultan Thaal sharing platter, charcoal-grilled Al-Faham chicken, Dubai-style shawarma and the viral Dubai pistachio chocolate kunafa.",
+      q: "What are Dubai Dhaba's timings?",
+      a: settings.open24Hours
+        ? "Dubai Dhaba is open 24 hours, all 7 days of the week, for dine-in, takeaway and delivery. Late-night Mandi cravings are welcome!"
+        : `Dubai Dhaba is ${hoursLabel(settings).toLowerCase()}.`,
     },
     {
       q: "Do you have Majlis (floor) seating for families and groups?",
-      a: "Yes. We have traditional Arabian Majlis seating for families and groups, which you can reserve online through our table booking page.",
+      a: "Yes. Along with 12 regular tables, we have 4 traditional Arabian Majlis floor-seating areas for families and groups, which you can reserve online through our table booking page.",
+    },
+    {
+      q: "What is Dubai Dhaba famous for?",
+      a: "Our slow-smoked Chicken and Mutton Mandi, the Sultan Thaal sharing platter, charcoal-grilled Al-Faham chicken, Dubai-style shawarma and the viral Dubai pistachio chocolate kunafa.",
     },
     {
       q: "Can I order Mandi online for delivery or takeaway?",
@@ -54,6 +60,29 @@ export function faqs(settings: Settings): { q: string; a: string }[] {
     {
       q: "Do you serve vegetarian food?",
       a: "Yes. We have Paneer Tikka Mandi, Soya Chaap Mandi, Royal Veg Mandi, falafel, hummus, mezze platters and many desserts for vegetarians.",
+    },
+  ];
+}
+
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+function to12h(t: string): string {
+  const [h, m] = t.split(":").map(Number);
+  return new Date(2000, 0, 1, h || 0, m || 0).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true });
+}
+
+/** Human text for opening hours, e.g. "Open 24 hours, all 7 days". */
+export function hoursLabel(settings: Settings): string {
+  return settings.open24Hours ? "Open 24 hours, all 7 days" : `Open daily, ${to12h(settings.openTime)} – ${to12h(settings.closeTime)}`;
+}
+
+function openingHoursSpec(settings: Settings) {
+  return [
+    {
+      "@type": "OpeningHoursSpecification",
+      dayOfWeek: DAYS.map((d) => `https://schema.org/${d}`),
+      opens: settings.open24Hours ? "00:00" : settings.openTime,
+      closes: settings.open24Hours ? "23:59" : settings.closeTime,
     },
   ];
 }
@@ -76,6 +105,7 @@ export function restaurantJsonLd(settings: Settings) {
     description: SEO.description,
     telephone: telE164(settings.phone),
     priceRange: "₹₹",
+    openingHoursSpecification: openingHoursSpec(settings),
     currenciesAccepted: "INR",
     paymentAccepted: "Cash, UPI, Credit Card, Debit Card",
     servesCuisine: SEO.cuisines,

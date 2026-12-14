@@ -152,13 +152,17 @@ export interface Settings {
   minDeliveryOrder: number;
   deliveryAreaNote: string;
   bookingEnabled: boolean;
-  bookingOpenTime: string; // "12:00"
-  bookingLastTime: string; // "22:30"
+  bookingOpenTime: string; // "00:00"
+  bookingLastTime: string; // "23:30"
   bookingSlotMinutes: number;
   bookingMaxGuests: number;
   bookingAdvanceDays: number;
   // Inventory
   autoStockFromInventory: boolean;
+  // Opening hours (shown on the website & sent to Google)
+  open24Hours: boolean;
+  openTime: string; // "11:00" — used when open24Hours is false
+  closeTime: string; // "23:30"
 }
 
 // ---------------------------------------------------------------- Inventory
