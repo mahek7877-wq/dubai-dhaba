@@ -43,7 +43,7 @@ export function faqs(settings: Settings): { q: string; a: string }[] {
     },
     {
       q: "Do you have Majlis (floor) seating for families and groups?",
-      a: "Yes. Along with 12 regular tables, we have 4 traditional Arabian Majlis floor-seating areas for families and groups, which you can reserve online through our table booking page.",
+      a: "Yes. Along with 12 tables for 4 guests each, we have 4 traditional Arabian Majlis floor-seating areas for groups of 6 to 8, perfect for families and the Sultan Thaal platter. You can reserve them online through our table booking page.",
     },
     {
       q: "What is Dubai Dhaba famous for?",

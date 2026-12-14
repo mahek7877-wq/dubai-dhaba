@@ -10,15 +10,21 @@ export const TABLES: TableDef[] = [
     id: `T${i + 1}`,
     label: `Table ${i + 1}`,
     kind: "table" as const,
-    seats: i < 4 ? 2 : i < 9 ? 4 : 6,
+    seats: 4,
   })),
   ...Array.from({ length: MAJLIS_COUNT }, (_, i) => ({
     id: `M${i + 1}`,
     label: `Majlis ${i + 1}`,
     kind: "majlis" as const,
+    minSeats: 6,
     seats: 8,
   })),
 ];
+
+/** "4 seats" or "6–8 seats" */
+export function seatsLabel(t: TableDef): string {
+  return t.minSeats && t.minSeats < t.seats ? `${t.minSeats}–${t.seats} seats` : `${t.seats} seats`;
+}
 
 export const TABLE_IDS = new Set(TABLES.map((t) => t.id));
 

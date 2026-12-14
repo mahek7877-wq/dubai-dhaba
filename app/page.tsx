@@ -10,7 +10,7 @@ export const revalidate = 600;
 
 const HIGHLIGHTS = [
   { icon: Flame, title: "Smoky Mandi & Al-Faham", text: "Slow-cooked Yemeni mandi, kabsa, madfoon and charcoal-grilled Al-Faham, the Arabian way." },
-  { icon: Sofa, title: "12 tables + 4 Majlis", text: "Regular tables plus 4 traditional floor-seating Majlis for families and groups. Share the royal Sultan Thaal platter." },
+  { icon: Sofa, title: "12 tables + 4 Majlis", text: "12 tables for 4 guests each, plus 4 traditional floor-seating Majlis for groups of 6–8. Share the royal Sultan Thaal platter." },
   { icon: Sparkles, title: "Viral Dubai desserts", text: "Pistachio chocolate kunafa, cream cheese kunafa, baklava, Umm Ali and luqaimat." },
 ];
 

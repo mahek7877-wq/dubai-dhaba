@@ -5,7 +5,7 @@ import { CalendarCheck, CalendarDays, Check, MessageCircle, Phone, Plus, Users, 
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/Toast";
 import { bookingSlots, createBooking, updateBooking } from "@/lib/actions";
-import { TABLES } from "@/lib/config";
+import { seatsLabel, TABLES } from "@/lib/config";
 import type { AppState, Booking, BookingStatus } from "@/lib/types";
 import { cn, dateKey, phoneLink, waLink } from "@/lib/utils";
 
@@ -135,7 +135,7 @@ function BookingRow({ b, state, canEdit }: { b: Booking; state: AppState; canEdi
             <option value="">Assign table…</option>
             {options.map((t) => (
               <option key={t.id} value={t.id}>
-                {t.id} ({t.seats} seats)
+                {t.id} ({seatsLabel(t)})
               </option>
             ))}
           </select>

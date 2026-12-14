@@ -7,7 +7,7 @@ import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/Toast";
 import { ProgressTracker } from "@/components/customer/MenuBits";
 import { activeSession, cancelOrder, closeSession, markSessionPaid, resolveWaiterRequest, sessionOrders, setOrderStatus } from "@/lib/actions";
-import { KDS_LATE_MIN, KDS_WARN_MIN, ONLINE_TABLE_ID, TABLES } from "@/lib/config";
+import { KDS_LATE_MIN, KDS_WARN_MIN, ONLINE_TABLE_ID, seatsLabel, TABLES } from "@/lib/config";
 import { useNow } from "@/lib/store";
 import type { AppState, OrderStatus, PaymentMode, TableDef, TableSession } from "@/lib/types";
 import { aggregateLines, cn, computeBill, formatElapsed, formatINR, formatTime, isOpenOrder, lineLabel, linesSubtotal, orderPlace } from "@/lib/utils";
@@ -142,7 +142,7 @@ export function LiveOps({ state, can = ALL_CAN, section, by = "Owner" }: { state
                 >
                   {call && <BellRing className="absolute right-1.5 top-1.5 h-4 w-4 animate-bounce text-red-600" />}
                   <p className="font-display text-xl font-extrabold leading-none">{t.id}</p>
-                  <p className="text-[10px] uppercase tracking-wide opacity-70">{t.kind === "majlis" ? "Majlis" : `${t.seats} seats`}</p>
+                  <p className="text-[10px] uppercase tracking-wide opacity-70">{t.kind === "majlis" ? `Majlis · ${seatsLabel(t)}` : seatsLabel(t)}</p>
                   {ses ? (
                     <>
                       <p className="mt-1.5 text-sm font-bold text-charcoal-900">{formatINR(total)}</p>

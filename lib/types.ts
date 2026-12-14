@@ -295,5 +295,6 @@ export interface TableDef {
   id: string;
   label: string;
   kind: "table" | "majlis";
-  seats: number;
+  seats: number; // maximum guests
+  minSeats?: number; // for a range, e.g. Majlis 6–8
 }

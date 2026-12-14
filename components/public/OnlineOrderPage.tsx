@@ -578,7 +578,8 @@ function BookTab({ state, onBooked }: { state: AppState; onBooked: (b: Booking) 
               </button>
             ))}
           </div>
-          {seating === "majlis" && <p className="mt-1 text-[11px] text-charcoal-400">Traditional floor seating for groups — perfect for the Sultan Thaal.</p>}
+          {seating === "majlis" && <p className="mt-1 text-[11px] text-charcoal-400">Traditional floor seating for 6–8 guests — perfect for the Sultan Thaal.</p>}
+          {seating === "table" && <p className="mt-1 text-[11px] text-charcoal-400">Each table seats 4 guests. For bigger groups we can join tables or suggest a Majlis.</p>}
         </div>
         <div className="grid gap-2">
           <input className="input" placeholder="Your name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
