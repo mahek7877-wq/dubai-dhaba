@@ -27,7 +27,6 @@ export const metadata: Metadata = {
   },
   twitter: { card: "summary_large_image", title: SEO.title, description: SEO.description },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
-  formatDetection: { telephone: true, address: true },
   ...(googleVerification ? { verification: { google: googleVerification } } : {}),
 };
 
