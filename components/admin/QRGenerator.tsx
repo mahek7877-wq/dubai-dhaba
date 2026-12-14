@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import QRCode from "qrcode";
 import { Download, ExternalLink, Printer } from "lucide-react";
 import { LogoMark } from "@/components/Logo";
@@ -10,16 +10,15 @@ import { updateSettings } from "@/lib/actions";
 import { TABLES } from "@/lib/config";
 import type { AppState, TableDef } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { publicBase, SITE_URL } from "@/lib/site";
 
 export function QRGenerator({ state }: { state: AppState }) {
   const toast = useToast();
-  const [origin, setOrigin] = useState("");
   const [base, setBase] = useState(state.settings.publicBaseUrl);
   const [filter, setFilter] = useState<"all" | "table" | "majlis">("all");
   const [selected, setSelected] = useState<Set<string>>(new Set(TABLES.map((t) => t.id)));
 
-  useEffect(() => setOrigin(window.location.origin), []);
-  const effectiveBase = (base.trim() || origin).replace(/\/+$/, "");
+  const effectiveBase = publicBase(base);
   const shown = useMemo(() => TABLES.filter((t) => filter === "all" || t.kind === filter), [filter]);
   const toPrint = shown.filter((t) => selected.has(t.id));
   const urlFor = (t: TableDef) => `${effectiveBase}/menu?table=${t.id}`;
@@ -43,8 +42,8 @@ export function QRGenerator({ state }: { state: AppState }) {
       <div className="no-print card space-y-3 p-4">
         <div className="flex flex-wrap items-end gap-3">
           <div className="min-w-[260px] flex-1">
-            <label className="label">Public website URL (used inside QR codes)</label>
-            <input className="input" placeholder={origin || "https://order.dubaidhaba.in"} value={base} onChange={(e) => setBase(e.target.value)} />
+            <label className="label">Website used inside QR codes (leave blank for {SITE_URL})</label>
+            <input className="input" placeholder={SITE_URL} value={base} onChange={(e) => setBase(e.target.value)} />
           </div>
           <button className="btn-ghost" onClick={saveBase}>
             Save

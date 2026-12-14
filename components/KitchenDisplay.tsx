@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BellRing, CheckCheck, ChefHat, Clock, Flame, Maximize, RotateCcw, Utensils, Volume2, VolumeX } from "lucide-react";
 import { LogoMark } from "@/components/Logo";
+import { LockButton } from "@/components/LockButton";
 import { advanceOrder, setOrderStatus } from "@/lib/actions";
 import { getTable, KDS_LATE_MIN, KDS_WARN_MIN } from "@/lib/config";
 import { playNewOrderChime, unlockAudio } from "@/lib/sound";
@@ -83,6 +84,7 @@ export function KitchenDisplay() {
           <button onClick={fullscreen} className="btn bg-white/10 px-3 text-white" title="Full screen">
             <Maximize className="h-4 w-4" />
           </button>
+          <LockButton />
         </div>
       </header>
 

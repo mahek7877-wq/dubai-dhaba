@@ -102,8 +102,8 @@ export function CustomerApp({ tableParam }: { tableParam: string | null }) {
     );
   }, [state, vegOnly, query]);
 
-  if (!table) return <InvalidTable />;
   if (!state) return <Loading />;
+  if (!table) return <BrowseMenu state={state} vegOnly={vegOnly} setVegOnly={setVegOnly} query={query} setQuery={setQuery} filtered={filtered} />;
 
   const settings = state.settings;
   const cartCount = cart.reduce((s, l) => s + l.qty, 0);
@@ -336,7 +336,7 @@ function UtilBtn({
   );
 }
 
-function MenuCard({ item, inCart, onAdd }: { item: MenuItem; inCart: number; onAdd: () => void }) {
+function MenuCard({ item, inCart, onAdd, browse = false }: { item: MenuItem; inCart: number; onAdd: () => void; browse?: boolean }) {
   const from = item.variants?.length ? Math.min(...item.variants.map((v) => v.price)) : item.price;
   return (
     <article className={cn("card flex gap-3 p-3.5", !item.inStock && "opacity-60")}>
@@ -374,14 +374,16 @@ function MenuCard({ item, inCart, onAdd }: { item: MenuItem; inCart: number; onA
             {item.name.charAt(0)}
           </div>
         )}
-        {item.inStock ? (
+        {browse ? (
+          item.inStock ? null : <span className="-mt-4 rounded-lg bg-charcoal-700 px-2 py-1 text-[10px] font-bold uppercase text-white">Sold out</span>
+        ) : item.inStock ? (
           <button onClick={onAdd} className="btn -mt-4 w-[88%] bg-white px-2 py-1.5 text-xs font-extrabold text-emerald-800 shadow-md ring-1 ring-emerald-700/30">
             {inCart > 0 ? `${inCart} in cart` : <><Plus className="h-3.5 w-3.5" /> ADD</>}
           </button>
         ) : (
           <span className="-mt-4 rounded-lg bg-charcoal-700 px-2 py-1 text-[10px] font-bold uppercase text-white">Sold out</span>
         )}
-        {item.variants?.length && item.inStock ? <span className="text-[10px] text-charcoal-400">customisable</span> : null}
+        {!browse && item.variants?.length && item.inStock ? <span className="text-[10px] text-charcoal-400">customisable</span> : null}
       </div>
     </article>
   );
@@ -395,15 +397,81 @@ function Loading() {
   );
 }
 
-function InvalidTable() {
+/** /menu without ?table= — read-only menu for anyone browsing the website. */
+function BrowseMenu({
+  state,
+  vegOnly,
+  setVegOnly,
+  query,
+  setQuery,
+  filtered,
+}: {
+  state: NonNullable<ReturnType<typeof useAppState>>;
+  vegOnly: boolean;
+  setVegOnly: (fn: (v: boolean) => boolean) => void;
+  query: string;
+  setQuery: (q: string) => void;
+  filtered: MenuItem[];
+}) {
   return (
-    <div className="flex min-h-[80vh] flex-col items-center justify-center gap-4 p-6 text-center">
-      <Logo />
-      <QrCode className="h-14 w-14 text-gold-500" />
-      <h1 className="font-display text-2xl font-bold text-emerald-900">Please scan your table&apos;s QR code</h1>
-      <p className="max-w-sm text-sm text-charcoal-600">
-        This link doesn&apos;t include a valid table number. Each table at Dubai Dhaba has its own QR code (T1–T15, Majlis M1–M5).
-      </p>
+    <div className="mx-auto min-h-screen max-w-2xl bg-charcoal-50 pb-16">
+      <header className="arabesque bg-emerald-900 px-4 pb-5 pt-4 text-white">
+        <div className="flex items-start justify-between">
+          <a href="/" aria-label="Home">
+            <Logo light />
+          </a>
+          <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-gold-300">Menu</span>
+        </div>
+        <div className="mt-4 rounded-2xl bg-white/10 p-3 text-sm">
+          <p className="flex items-center gap-2 font-semibold">
+            <QrCode className="h-4 w-4 text-gold-300" /> Dining in? Scan the QR code on your table to order.
+          </p>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <a href="/order" className="btn bg-gold-400 py-2.5 text-emerald-950">
+              <ShoppingBag className="h-4 w-4" /> Order online
+            </a>
+            <a href="/order?tab=book" className="btn bg-white/10 py-2.5 text-white ring-1 ring-gold-400/40">
+              Book a table
+            </a>
+          </div>
+        </div>
+      </header>
+      <div className="sticky top-0 z-30 border-b border-charcoal-100 bg-white/95 px-3 py-3 shadow-sm backdrop-blur">
+        <div className="flex gap-2">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-charcoal-400" />
+            <input className="input py-2 pl-9" placeholder="Search mandi, kunafa, shawarma…" value={query} onChange={(e) => setQuery(e.target.value)} />
+          </div>
+          <button
+            onClick={() => setVegOnly((v) => !v)}
+            className={cn("rounded-xl px-3 text-xs font-bold ring-1", vegOnly ? "bg-green-50 text-green-700 ring-green-600" : "bg-white text-charcoal-600 ring-charcoal-200")}
+            aria-pressed={vegOnly}
+          >
+            Veg only
+          </button>
+        </div>
+      </div>
+      <main className="px-3">
+        {CATEGORIES.map((c) => {
+          const items = filtered.filter((m) => m.category === c.id);
+          if (!items.length) return null;
+          return (
+            <section key={c.id} className="pt-5">
+              <h2 className="mb-3 flex items-center gap-2 font-display text-xl font-bold text-emerald-900">
+                <span className="h-5 w-1 rounded-full bg-gold-400" /> {c.name}
+              </h2>
+              <div className="space-y-3">
+                {items.map((m) => (
+                  <MenuCard key={m.id} item={m} inCart={0} onAdd={() => undefined} browse />
+                ))}
+              </div>
+            </section>
+          );
+        })}
+        <p className="mt-8 text-center text-[11px] text-charcoal-400">
+          Prices in ₹ · {state.settings.gstRate}% GST extra · {state.settings.address}
+        </p>
+      </main>
     </div>
   );
 }

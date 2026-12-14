@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { BarChart3, BellRing, Bike, Boxes, CalendarDays, ChefHat, LayoutGrid, QrCode, Send, Settings as SettingsIcon, Users, UtensilsCrossed, Volume2, VolumeX } from "lucide-react";
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
+import { LockButton } from "@/components/LockButton";
 import { useToast } from "@/components/ui/Toast";
 import { markReportSent } from "@/lib/actions";
 import { computeDailyReport } from "@/lib/analytics";
@@ -144,6 +145,9 @@ export function AdminDashboard() {
             <Link href="/kitchen" target="_blank" className="btn hidden bg-white/10 px-3 text-white hover:bg-white/20 sm:inline-flex">
               <ChefHat className="h-4 w-4" /> KDS
             </Link>
+            <Link href="/waiter" target="_blank" className="btn hidden bg-white/10 px-3 text-white hover:bg-white/20 md:inline-flex">
+              <BellRing className="h-4 w-4" /> Waiter
+            </Link>
             <button
               onClick={async () => (soundOn ? setSoundOn(false) : setSoundOn(await unlockAudio()))}
               className={cn("btn px-3", soundOn ? "bg-gold-400 text-emerald-950" : "bg-white/10 text-white")}
@@ -151,6 +155,7 @@ export function AdminDashboard() {
             >
               {soundOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
             </button>
+            <LockButton />
           </div>
         </div>
         <nav className="no-scrollbar mx-auto flex max-w-7xl gap-1 overflow-x-auto px-3">

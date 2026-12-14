@@ -22,7 +22,7 @@ npm install
 npm run dev          # http://localhost:3000
 ```
 
-Open **Customer (T1)**, **Kitchen** and **Admin** in separate browser tabs (use the dark demo bar at the top).
+Open `/menu?table=T1`, `/kitchen` and `/admin` in separate browser tabs (create `.env.local` with `ADMIN_PIN` / `STAFF_PIN` first).
 Place an order: it shows up on the KDS instantly, and status changes reach the customer's tracker live.
 
 Production build:
@@ -31,7 +31,6 @@ Production build:
 npm run build && npm start       # serves on port 3000
 ```
 
-The demo bar can be hidden with the ▲ button or **Ctrl+Shift+D**. Set `NEXT_PUBLIC_SHOW_DEVBAR=false` to remove it in production.
 
 ---
 
@@ -95,8 +94,8 @@ The demo bar can be hidden with the ▲ button or **Ctrl+Shift+D**. Set `NEXT_PU
 2. **Admin → QR Generator**: enter your live domain (e.g. `https://order.dubaidhaba.in`), then print the cards.
    Phones cannot open `localhost`, so for testing on your Wi-Fi use your PC's LAN IP, e.g. `http://192.168.1.10:3000`.
 3. Switch to the **database mode** (section 4) so guests' phones, the kitchen tablet and the admin PC all share one live state.
-4. Set `ADMIN_PASSWORD` so `/admin` and `/kitchen` ask staff for a login.
-5. Set `NEXT_PUBLIC_SHOW_DEVBAR=false`.
+4. Set `ADMIN_PIN`, `STAFF_PIN` and `AUTH_SECRET` (Vercel → Settings → Environment Variables), then redeploy. Staff screens stay locked until `ADMIN_PIN` is set.
+5. URLs are case-insensitive: `/Kitchen`, `/ADMIN`, `/QR` redirect to the lowercase page.
 
 ---
 
@@ -216,7 +215,7 @@ lib/
   store.ts (useAppState hook)  actions.ts (all business logic)
   analytics.ts  whatsapp-format.ts  notify.ts  sound.ts  utils.ts
   server/db.ts  server/whatsapp.ts
-middleware.ts              Basic Auth for /admin & /kitchen when ADMIN_PASSWORD is set
+middleware.ts              lowercase redirects + PIN gate for /admin, /qr, /kitchen, /waiter
 db/schema.sql              table + reporting views
 ```
 

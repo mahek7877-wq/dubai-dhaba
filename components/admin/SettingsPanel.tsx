@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { MessageCircle, RotateCcw, Save, Send } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
 import { QRImage } from "@/components/ui/QRImage";
+import { publicBase } from "@/lib/site";
 import { resetDemoData, updateSettings } from "@/lib/actions";
 import { postWhatsApp } from "@/lib/notify";
 import type { AppState, Settings } from "@/lib/types";
@@ -11,8 +12,7 @@ import { waLink } from "@/lib/utils";
 
 export function SettingsPanel({ state }: { state: AppState }) {
   const toast = useToast();
-  const [origin, setOrigin] = useState("");
-  useEffect(() => setOrigin(window.location.origin), []);
+  const origin = publicBase(state.settings.publicBaseUrl);
   const [s, setS] = useState<Settings>(state.settings);
   const [dirty, setDirty] = useState(false);
 
@@ -142,7 +142,7 @@ export function SettingsPanel({ state }: { state: AppState }) {
             </div>
             {origin && (
               <div className="mt-2 w-fit rounded-lg bg-white p-1.5">
-                <QRImage value={`${s.publicBaseUrl || origin}/order`} size={110} alt="Online order QR" />
+                <QRImage value={`${origin}/order`} size={110} alt="Online order QR" />
               </div>
             )}
           </div>
