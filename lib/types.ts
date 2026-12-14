@@ -139,7 +139,7 @@ export interface Settings {
   upiPayeeName: string;
   razorpayKeyId: string;
   googleReviewUrl: string;
-  ownerWhatsapp: string; // digits incl. country code, e.g. 919876543210
+  ownerWhatsapp: string; // digits incl. country code, e.g. 919850750188
   closingTime: string; // "23:30"
   autoSendOrderAlerts: boolean;
   autoSendDailyReport: boolean;

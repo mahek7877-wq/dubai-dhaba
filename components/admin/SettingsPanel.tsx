@@ -27,7 +27,7 @@ export function SettingsPanel({ state }: { state: AppState }) {
 
   const save = async () => {
     const owner = s.ownerWhatsapp.replace(/\D/g, "");
-    if (owner && owner.length < 11) return toast("error", "Enter WhatsApp number with country code", "e.g. 919876543210");
+    if (owner && owner.length < 11) return toast("error", "Enter WhatsApp number with country code", "e.g. 919850750188");
     if (s.googleReviewUrl && !/^https?:\/\//.test(s.googleReviewUrl)) return toast("error", "Google Review URL must start with https://");
     if (!/^[\w.\-]{2,}@[a-zA-Z]{2,}$/.test(s.upiId)) return toast("error", "Invalid UPI ID", "Format: name@bank");
     await updateSettings({ ...s, ownerWhatsapp: owner, gstRate: Number(s.gstRate) || 0 });
@@ -109,7 +109,7 @@ export function SettingsPanel({ state }: { state: AppState }) {
 
         <Card title="WhatsApp">
           <Field label="Owner WhatsApp number (with country code)">
-            <input className="input" inputMode="numeric" placeholder="919876543210" value={s.ownerWhatsapp} onChange={(e) => set("ownerWhatsapp", e.target.value)} />
+            <input className="input" inputMode="numeric" placeholder="919850750188" value={s.ownerWhatsapp} onChange={(e) => set("ownerWhatsapp", e.target.value)} />
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Closing time (daily report)">

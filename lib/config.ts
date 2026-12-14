@@ -27,7 +27,7 @@ export function getTable(id: string | null | undefined): TableDef | undefined {
 export const DEFAULT_SETTINGS: Settings = {
   restaurantName: "Dubai Dhaba",
   address: "Ravet BRT Road, Ravet, Pune, Maharashtra 412101",
-  phone: "+91 98765 43210",
+  phone: "+91 98507 50188",
   gstin: "27ABCDE1234F1Z5",
   gstRate: 5,
   wifiSsid: "DubaiDhaba_Guest",
@@ -37,7 +37,7 @@ export const DEFAULT_SETTINGS: Settings = {
   upiPayeeName: "Dubai Dhaba",
   razorpayKeyId: "",
   googleReviewUrl: "https://search.google.com/local/writereview?placeid=YOUR_GOOGLE_PLACE_ID",
-  ownerWhatsapp: "919876543210",
+  ownerWhatsapp: "919850750188",
   closingTime: "23:30",
   autoSendOrderAlerts: true,
   autoSendDailyReport: true,
