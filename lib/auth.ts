@@ -26,8 +26,16 @@ export function roleAllows(have: AuthRole, need: AuthRole): boolean {
   return have === "admin" || have === need;
 }
 
-function env(name: string): string {
-  return (process.env[name] ?? "").trim();
+// Each variable is read with a literal `process.env.NAME`: on Vercel the Edge middleware
+// only receives env vars that are referenced this way (dynamic process.env[name] is undefined there).
+const ENV = {
+  ADMIN_PIN: () => process.env.ADMIN_PIN,
+  STAFF_PIN: () => process.env.STAFF_PIN,
+  AUTH_SECRET: () => process.env.AUTH_SECRET,
+} as const;
+
+function env(name: keyof typeof ENV): string {
+  return (ENV[name]() ?? "").trim();
 }
 
 export function pinsConfigured(): boolean {
