@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isDbConfigured, revokeViewToken } from "@/lib/server/db";
 import { AUTH_COOKIE, AUTH_DAYS, pinsConfigured, roleAllows, roleForPin, signSession, type AuthRole } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
@@ -39,7 +40,9 @@ export async function POST(req: Request) {
 }
 
 /** DELETE → logs this device out of all staff screens. */
-export async function DELETE() {
+export async function DELETE(req: Request) {
+  const body = (await req.json().catch(() => ({}))) as { key?: string };
+  if (typeof body.key === "string" && body.key.length > 20 && isDbConfigured()) await revokeViewToken(body.key).catch(() => null);
   const res = NextResponse.json({ ok: true });
   res.cookies.set(AUTH_COOKIE, "", { httpOnly: true, path: "/", maxAge: 0 });
   return res;

@@ -6,7 +6,7 @@ export type Recipe<T> = (draft: AppState) => T;
 /**
  * Storage abstraction. The UI and all business actions talk only to a DataAdapter,
  * so you can move from the out-of-the-box browser adapter (localStorage + BroadcastChannel)
- * to the server adapter (PostgreSQL / Supabase through /api/state) with one env variable.
+ * to the server adapter (Supabase: filtered views to read, /api/op to write) with one env variable.
  *
  *  - init()        loads the initial state (async so remote adapters can fetch)
  *  - snapshot()    latest known state, synchronous
@@ -21,6 +21,10 @@ export interface DataAdapter {
   snapshot(): AppState;
   apply<T>(recipe: Recipe<T>): Promise<T>;
   subscribe(listener: (state: AppState) => void): () => void;
+  /** Remote only: fetch the latest data right away (after a change). */
+  refreshNow?(): Promise<void>;
+  /** Remote only: the login changed — get a new read key and reload. */
+  reauth?(): Promise<void>;
 }
 
 export function cloneState(s: AppState): AppState {

@@ -87,3 +87,23 @@ export function roleForPin(pin: string): AuthRole | null {
   if (env("STAFF_PIN") && safeEqual(p.padEnd(8), env("STAFF_PIN").padEnd(8))) return "staff";
   return null;
 }
+
+// ---------------------------------------------------------------- Staff app (each member's own PIN)
+
+export const MEMBER_COOKIE = "dd_member";
+export const MEMBER_HOURS = 16;
+
+export async function signMember(memberId: string): Promise<string> {
+  const exp = Date.now() + MEMBER_HOURS * 3600000;
+  const payload = `member:${memberId}.${exp}`;
+  return `${payload}.${await hmac(payload)}`;
+}
+
+export async function verifyMember(token: string | undefined): Promise<string | null> {
+  if (!token || !pinsConfigured()) return null;
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
+  const [who, exp, sig] = parts;
+  if (!who.startsWith("member:") || !(Number(exp) > Date.now())) return null;
+  return safeEqual(sig, await hmac(`${who}.${exp}`)) ? who.slice(7) : null;
+}

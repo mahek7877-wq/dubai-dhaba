@@ -8,7 +8,12 @@ export function LockButton({ className, dark = true }: { className?: string; dar
   const lock = async () => {
     if (!window.confirm("Lock this screen? The PIN will be needed again.")) return;
     try {
-      await fetch("/api/unlock", { method: "DELETE" });
+      let key: string | null = null;
+      try {
+        key = localStorage.getItem("dubai-dhaba:view-key");
+        localStorage.removeItem("dubai-dhaba:view-key");
+      } catch {}
+      await fetch("/api/unlock", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key }) });
     } catch {}
     const here = window.location.pathname + window.location.search;
     const need = here.startsWith("/admin") || here.startsWith("/qr") ? "admin" : "staff";

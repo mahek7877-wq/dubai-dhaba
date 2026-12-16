@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { checkSecret, sendToOwner } from "@/lib/server/whatsapp";
+import { sendToOwner } from "@/lib/server/whatsapp";
+import { deviceCallers } from "@/lib/server/caller";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -11,7 +12,9 @@ export const runtime = "nodejs";
  * Returns { sent: false, reason: "not_configured" } when no provider is set up (the app keeps working).
  */
 export async function POST(req: Request) {
-  if (!checkSecret(req)) return NextResponse.json({ sent: false, reason: "unauthorized" }, { status: 401 });
+  // Only logged-in Owner / staff devices (new-order alerts are sent by the server itself).
+  const callers = await deviceCallers(null);
+  if (!callers.some((c) => c.role === "admin" || c.role === "staff")) return NextResponse.json({ sent: false, reason: "unauthorized" }, { status: 401 });
   let body: { kind?: string; message?: string };
   try {
     body = await req.json();

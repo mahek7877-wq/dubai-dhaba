@@ -57,8 +57,15 @@ export async function uploadDishImage(file: File, dishId: string): Promise<strin
     return blobToDataUrl(small);
   }
   const blob = await compressImage(file, 1000, 0.82);
-  const safeId = (dishId || "dish").toLowerCase().replace(/[^a-z0-9-]+/g, "-").slice(0, 40);
-  const path = `dishes/${safeId}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}.jpg`;
+  // The server (Owner login required) approves one upload path; nobody else can upload.
+  const ticket = await fetch("/api/upload-ticket", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ dishId }),
+  }).catch(() => null);
+  const tj = ticket ? ((await ticket.json().catch(() => ({}))) as { path?: string; error?: string }) : {};
+  if (!ticket || !ticket.ok || !tj.path) throw new Error(tj.error ?? "Couldn't start the upload. Please log in again with the Owner PIN.");
+  const path = tj.path;
   const headers: Record<string, string> = { apikey: SUPABASE_KEY, "Content-Type": "image/jpeg", "Cache-Control": "31536000" };
   if (SUPABASE_KEY.startsWith("eyJ")) headers.Authorization = `Bearer ${SUPABASE_KEY}`;
   const res = await fetch(`${SUPABASE_URL}/storage/v1/object/${BUCKET}/${path}`, { method: "POST", headers, body: blob });

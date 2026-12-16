@@ -11,10 +11,10 @@ import { LiveOps } from "@/components/admin/LiveOps";
 import { MenuManager } from "@/components/admin/MenuManager";
 import { OnlineOrders } from "@/components/admin/OnlineOrders";
 import { TaskBoard } from "@/components/admin/StaffManager";
-import { staffLogin } from "@/lib/actions";
+import { staffLogin, staffLogout } from "@/lib/actions";
 import { ROLE_LABEL } from "@/lib/inventory-data";
 import { playAlertBeep, unlockAudio } from "@/lib/sound";
-import { useAppState } from "@/lib/store";
+import { isRemote, useAppState } from "@/lib/store";
 import type { AppState, Permission, StaffMember } from "@/lib/types";
 import { cn, isOnlineOrder, isOpenOrder } from "@/lib/utils";
 
@@ -47,6 +47,7 @@ export function StaffPortal() {
       localStorage.removeItem(SESSION_KEY);
     } catch {}
     setSessionId(null);
+    void staffLogout();
   };
 
   if (!state || !ready) return <div className="flex min-h-screen items-center justify-center text-charcoal-400">Loading…</div>;
@@ -67,12 +68,23 @@ export function StaffPortal() {
 
 // ------------------------------------------------------------------ Login
 
-function Login({ state, onLogin }: { state: AppState; onLogin: (m: StaffMember) => void }) {
+type LoginName = Pick<StaffMember, "id" | "name" | "role">;
+
+function Login({ state, onLogin }: { state: AppState; onLogin: (m: Pick<StaffMember, "id">) => void }) {
   const toast = useToast();
-  const [who, setWho] = useState<StaffMember | null>(null);
+  const [who, setWho] = useState<LoginName | null>(null);
   const [pin, setPin] = useState("");
   const [busy, setBusy] = useState(false);
-  const staff = state.staff.filter((s) => s.active);
+  // With the database, staff details are private: the login screen gets names only.
+  const [remoteStaff, setRemoteStaff] = useState<LoginName[] | null>(null);
+  useEffect(() => {
+    if (!isRemote()) return;
+    fetch("/api/staff/list", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d: { staff?: LoginName[] }) => setRemoteStaff(d.staff ?? []))
+      .catch(() => setRemoteStaff([]));
+  }, []);
+  const staff: LoginName[] = isRemote() ? remoteStaff ?? [] : state.staff.filter((s) => s.active);
 
   const submit = async (p: string) => {
     if (!who) return;

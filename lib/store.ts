@@ -9,13 +9,13 @@ import type { AppState } from "./types";
 let adapter: DataAdapter | null = null;
 let ready: Promise<AppState> | null = null;
 
+/** true when the shared Supabase database is configured (real restaurant use). */
+export function isRemote(): boolean {
+  return process.env.NEXT_PUBLIC_DATA_ADAPTER !== "local" && Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+}
+
 export function getAdapter(): DataAdapter {
-  if (!adapter) {
-    const remote =
-      process.env.NEXT_PUBLIC_DATA_ADAPTER === "remote" ||
-      (process.env.NEXT_PUBLIC_DATA_ADAPTER !== "local" && Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY));
-    adapter = remote ? new RemoteApiAdapter() : new LocalBroadcastAdapter();
-  }
+  if (!adapter) adapter = isRemote() ? new RemoteApiAdapter() : new LocalBroadcastAdapter();
   return adapter;
 }
 
@@ -50,7 +50,9 @@ export function useNow(intervalMs = 1000): number {
   return now;
 }
 
+/** Local demo mode only — with the database, changes go through /api/op (see lib/actions.ts). */
 export async function commit<T>(recipe: (draft: AppState) => T): Promise<T> {
+  if (isRemote()) throw new Error("Direct writes are disabled; use /api/op.");
   await ensureReady();
   return getAdapter().apply(recipe);
 }

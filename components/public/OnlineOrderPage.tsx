@@ -38,7 +38,7 @@ import {
   placeOnlineOrder,
 } from "@/lib/actions";
 import { CATEGORIES } from "@/lib/menu-data";
-import { useAppState, useNow } from "@/lib/store";
+import { getAdapter, useAppState, useNow } from "@/lib/store";
 import type { AppState, Booking, CartLine, MenuItem, Order, PaymentMode } from "@/lib/types";
 import { buildUpiUri, cn, computeBill, dateKey, formatINR, formatTime, lineLabel, linesSubtotal, waLink } from "@/lib/utils";
 
@@ -77,11 +77,11 @@ export function OnlineOrderPage({ initialTab }: { initialTab: "order" | "book" }
 
   useEffect(() => setMine(loadJSON<Mine>(MINE_KEY, { orders: [], bookings: [] })), []);
   const remember = (kind: "orders" | "bookings", id: string, token: string) => {
-    setMine((m) => {
-      const next = { ...m, [kind]: [{ id, token }, ...m[kind].filter((x) => x.id !== id)].slice(0, 20) };
-      saveJSON(MINE_KEY, next);
-      return next;
-    });
+    const m = loadJSON<Mine>(MINE_KEY, { orders: [], bookings: [] });
+    const next = { ...m, [kind]: [{ id, token }, ...(m[kind] ?? []).filter((x) => x.id !== id)].slice(0, 20) };
+    saveJSON(MINE_KEY, next);
+    setMine(next);
+    void getAdapter().refreshNow?.(); // load this order/booking (only visible with its private token)
   };
 
   if (!state) return <div className="flex min-h-screen items-center justify-center text-charcoal-400">Loading…</div>;

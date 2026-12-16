@@ -20,10 +20,10 @@ export async function getPublicData(): Promise<PublicData> {
     try {
       const headers: Record<string, string> = { apikey: key, "Content-Type": "application/json" };
       if (key.startsWith("eyJ")) headers.Authorization = `Bearer ${key}`;
-      const res = await fetch(`${url}/rest/v1/rpc/dd_get_state`, {
+      const res = await fetch(`${url}/rest/v1/rpc/dd_public_view`, {
         method: "POST",
         headers,
-        body: "{}",
+        body: JSON.stringify({ p_table: null, p_orders: [], p_bookings: [] }),
         next: { revalidate: 600, tags: ["public-state"] },
         signal: AbortSignal.timeout(5000),
       });

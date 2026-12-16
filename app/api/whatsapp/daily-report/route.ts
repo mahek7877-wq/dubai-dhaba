@@ -3,7 +3,13 @@ import { computeDailyReport } from "@/lib/analytics";
 import { formatDailyReport } from "@/lib/whatsapp-format";
 import { isDbConfigured, loadState } from "@/lib/server/db";
 import { checkSecret, sendToOwner } from "@/lib/server/whatsapp";
+import { deviceCallers } from "@/lib/server/caller";
 import { dateKey } from "@/lib/utils";
+
+async function allowed(req: Request): Promise<boolean> {
+  if (checkSecret(req)) return true;
+  return (await deviceCallers(null)).some((c) => c.role === "admin");
+}
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -25,7 +31,7 @@ async function build(req: Request) {
 }
 
 export async function GET(req: Request) {
-  if (!checkSecret(req)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!(await allowed(req))) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   if (!isDbConfigured()) return NextResponse.json({ error: "DATABASE_URL not configured" }, { status: 503 });
   const r = await build(req);
   if (!r) return NextResponse.json({ error: "no_data" }, { status: 404 });
@@ -33,7 +39,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  if (!checkSecret(req)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!(await allowed(req))) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   if (!isDbConfigured()) return NextResponse.json({ error: "DATABASE_URL not configured" }, { status: 503 });
   const r = await build(req);
   if (!r) return NextResponse.json({ error: "no_data" }, { status: 404 });

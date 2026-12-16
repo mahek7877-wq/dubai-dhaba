@@ -81,7 +81,8 @@ export async function sendToOwner(body: string): Promise<SendResult> {
 }
 
 export function checkSecret(req: Request): boolean {
+  // Cron jobs must send the secret; without NOTIFY_API_SECRET set, header access is disabled.
   const secret = env("NOTIFY_API_SECRET");
-  if (!secret) return true;
+  if (!secret) return false;
   return req.headers.get("x-notify-secret") === secret;
 }
